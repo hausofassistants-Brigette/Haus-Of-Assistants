@@ -113,9 +113,9 @@ export function setupInvoiceGenerator(context) {
     const data=invoice?.generated || {};
     const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Australia/Brisbane"}).format(new Date());
     const issue=invoice?.issue_date||today;
-    const number=(!duplicate&&invoice?.invoice_number)||"INV-"+crypto.randomUUID().toUpperCase().replaceAll("-","").slice(0,16);
-    showModal(`<h2>${invoice&&!duplicate?"Edit draft":"Create invoice"}</h2><p class="muted">${number} · Private draft</p>
-      <form id="invoice-generator-form">
+    const number=(!duplicate&&invoice?.invoice_number)||"";
+    showModal(`<h2>${invoice&&!duplicate?"Edit draft":"Create invoice"}</h2><p class="muted">Private draft</p>
+      <form id="invoice-generator-form"><label>Invoice number<input name="invoice_number" required maxlength="64" placeholder="e.g. INV - 0207" value="${esc(number)}"></label>
       <label>Client<select name="client_id">${clients.map(c=>`<option value="${c.client_id}" ${invoice?.client_id===c.client_id?"selected":""}>${esc(c.company_name||c.full_name)}</option>`).join("")}</select></label>
       <div class="muted small" id="invoice-billing"></div>
       <div class="two-col"><label>Service period start<input name="start" type="date" required value="${esc(data.start)}"></label><label>Service period end<input name="end" type="date" required value="${esc(data.end)}"></label>
@@ -160,7 +160,9 @@ export function setupInvoiceGenerator(context) {
       if(values.end<values.start||values.due_date<values.issue_date) return flash("Check the service period and due date.");
       const items=collect();
       if(items.some(i=>!i.description))return flash("Enter a description for each line item.");
-      const row={client_id:values.client_id,invoice_number:number,issue_date:values.issue_date,due_date:values.due_date,status:"Draft",
+      const invoiceNumber=values.invoice_number.trim();
+      if(!invoiceNumber)return flash("Enter an invoice number.");
+      const row={client_id:values.client_id,invoice_number:invoiceNumber,issue_date:values.issue_date,due_date:values.due_date,status:"Draft",
         created_by:context.session().user.id,amount:invoiceTotal(items),description:items.map(i=>i.description).join(", "),
         generated:{start:values.start,end:values.end,items,billing:billing()}};
       if(event.submitter?.value==="preview") {
@@ -178,6 +180,11 @@ export function setupInvoiceGenerator(context) {
         return;
       }
       event.submitter.disabled=true;
+      const numberCheck=await supabase.from("invoices").select("id").eq("invoice_number",invoiceNumber).limit(2);
+      if(numberCheck.error||numberCheck.data.some(row=>row.id!==(duplicate?null:invoice?.id))){
+        event.submitter.disabled=false;
+        return flash(numberCheck.error?.message||"That invoice number is already in use.");
+      }
       const table=supabase.from("invoices");
       const result=invoice&&!duplicate?await table.update(row).eq("id",invoice.id).eq("status","Draft").select("id").single():await table.insert(row);
       if(result.error){event.submitter.disabled=false; return flash(result.error.message);}

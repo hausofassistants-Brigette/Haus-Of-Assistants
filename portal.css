@@ -500,3 +500,31 @@ body:not([data-portal-role="staff"]) #section-time .time-filters[style*="none"]{
 .modal.preview-mode #modal-close{position:absolute;top:8px;right:12px;float:none;margin:0}
 body[data-portal-role="staff"] #section-time .time-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:480px){body[data-portal-role="staff"] #section-time .time-summary{grid-template-columns:1fr}}
+
+/* The original dashboard treatments also apply to the new cards. */
+.dashboard-main #overview-upgrades{display:grid;gap:14px;margin-top:14px}
+.dashboard-main #overview-upgrades>.panel,.dashboard-main #overview-upgrades>.upgrade-grid{margin:0}
+#overview-upgrades .upgrade-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#overview-upgrades .workspace-quick .dashboard-button,.staff-dashboard .dashboard-button{margin:0}
+#overview-upgrades .table-actions,.staff-dashboard .table-actions{gap:8px;flex-wrap:wrap}
+#overview-upgrades .activity-row small{display:block;margin-top:4px}
+#overview-upgrades .workspace-metrics>div{background:transparent;border-color:var(--line,#ded4c8)}
+#overview-upgrades .upgrade-row{gap:7px;padding:11px 0}
+#overview-upgrades .upgrade-row:last-child{border-bottom:0}
+#overview-upgrades .upgrade-row progress{height:8px;border:0;accent-color:#566f5f}
+#overview-upgrades .upgrade-row progress::-webkit-progress-bar{background:#e8dfd3;border-radius:6px}
+#overview-upgrades .upgrade-row progress::-webkit-progress-value{background:#566f5f;border-radius:6px}
+#onboarding-checks{display:grid;gap:8px}
+#knowledge-content> .form-panel > p{font-size:14px}
+#section-staff .workspace-staff-card h3{font-weight:inherit}
+#saved-time-description-section{margin-top:18px;width:100%}
+.template-library .section-head{text-align:center;margin-bottom:20px}
+.template-library .section-head>div{width:100%}
+.template-library .section-head h2{margin:5px 0}
+.template-library .template-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:14px}
+.template-card{display:flex;flex-direction:column;gap:8px}
+.template-card h3,.template-card p{margin:0}
+.template-card .table-actions{margin-top:auto}
+.template-add-form{display:flex;align-items:end;gap:12px;margin-top:18px}
+.template-add-form label{display:grid;gap:5px;flex:1}
+@media(max-width:650px){#overview-upgrades .upgrade-grid{grid-template-columns:1fr}.template-add-form{align-items:stretch;flex-direction:column}}
