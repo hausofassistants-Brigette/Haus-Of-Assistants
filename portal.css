@@ -528,3 +528,37 @@ body[data-portal-role="staff"] #section-time .time-summary{grid-template-columns
 .template-add-form{display:flex;align-items:end;gap:12px;margin-top:18px}
 .template-add-form label{display:grid;gap:5px;flex:1}
 @media(max-width:650px){#overview-upgrades .upgrade-grid{grid-template-columns:1fr}.template-add-form{align-items:stretch;flex-direction:column}}
+
+/* Use simple full-width dashboard rows when a card has no icon column. */
+.dashboard-event{display:grid;gap:4px;min-width:0;padding:10px 0;border-bottom:1px solid var(--line,#e6ddd2)}
+.dashboard-event:last-child{border-bottom:0}
+.dashboard-event strong,.dashboard-event small{white-space:normal;overflow-wrap:anywhere}
+.dashboard-event strong{font-size:13px;line-height:1.4}
+.dashboard-event small{font-size:11px;line-height:1.4}
+#overview-upgrades .upgrade-grid{align-items:start}
+#overview-upgrades .upgrade-grid>.panel{min-width:0}
+#section-staff-workspace .hero-copy{min-width:0}
+#section-staff-workspace .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+#section-staff-workspace .dashboard-panels .panel{min-height:0}
+#section-staff-workspace .dash-task{align-items:center}
+#section-staff-workspace .client-dash .text-btn{white-space:nowrap}
+.staff-time-total{display:grid;gap:3px;margin-bottom:8px}
+.staff-time-total strong{font-size:24px}
+.staff-quick-actions{gap:8px;flex-wrap:wrap}
+.staff-quick-actions .dashboard-button{margin:0}
+#section-knowledge .knowledge-columns{align-items:start}
+#section-knowledge .filters>label{display:flex;align-items:center;gap:10px}
+#section-knowledge .shared-note{margin:0;font-size:14px}
+.knowledge-check-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line,#e6ddd2)}
+.knowledge-check-row:last-child{border-bottom:0}
+.knowledge-check-row .badge{flex:none}
+#outreach-list .outreach-board{gap:12px}
+#outreach-list .outreach-lane{padding:14px}
+#outreach-list .outreach-lead{margin-bottom:0}
+#outreach-list .outreach-lead+.outreach-lead{margin-top:8px}
+@media(max-width:480px){
+ #section-staff-workspace .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #section-staff-workspace .stat{padding:6px}
+ #section-staff-workspace .stat>i{display:none}
+ #section-staff-workspace .dash-task .due-pill{white-space:normal}
+}

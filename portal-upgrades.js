@@ -118,9 +118,9 @@ export function setupUpgrades(ctx) {
      if(picker.value!==client.client_id)return;
      const details=Object.entries(shared?.details||{}).filter(([,value])=>value);
      const items=shared?.checklist?.length?shared.checklist:checklist.map(name=>({name,done:false}));
-     content.innerHTML=`<div class="two-col"><section class="panel"><h3>Knowledge hub</h3>
+     content.innerHTML=`<div class="two-col knowledge-columns"><section class="panel"><h3>Knowledge hub</h3>
        ${details.map(([key,value])=>`<div class="upgrade-row"><strong>${esc(key)}</strong><p class="shared-note">${esc(value)}</p></div>`).join("")||'<p class="muted">No shared details yet.</p>'}</section>
-       <section class="panel"><h3>Onboarding</h3>${items.map(item=>`<div class="upgrade-row">${esc(item.name)} <small>${item.done?"Complete":"To do"}</small></div>`).join("")}</section></div>`;
+       <section class="panel"><h3>Onboarding</h3>${items.map(item=>`<div class="knowledge-check-row"><span>${esc(item.name)}</span><small class="badge ${item.done?"active":""}">${item.done?"Complete":"To do"}</small></div>`).join("")}</section></div>`;
    });
    picker.onchange=load;
    await load();
@@ -240,10 +240,11 @@ export function setupUpgrades(ctx) {
    const list=(head,rows)=>`<div class="panel"><h3>${head}</h3>${rows.join("")||'<p class="muted">Nothing scheduled.</p>'}</div>`;
    const line=text=>{
      const boundary=text.lastIndexOf(" · ");
-     return boundary<0?`<div class="activity-row"><strong>${esc(text)}</strong></div>`:
-       `<div class="activity-row"><div><strong>${esc(text.slice(0,boundary))}</strong><small class="muted">${esc(text.slice(boundary+3))}</small></div></div>`;
+     return boundary<0?`<div class="dashboard-event"><strong>${esc(text)}</strong></div>`:
+       `<div class="dashboard-event"><strong>${esc(text.slice(0,boundary))}</strong><small class="muted">${esc(text.slice(boundary+3))}</small></div>`;
    };
    const agenda=cachedLeads.filter(row=>!["Converted","Closed"].includes(row.status));
+   $("overview-upgrades").hidden=false;
    $("overview-upgrades").innerHTML=`<div class="panel workspace-quick"><div class="panel-head"><h3>Quick actions</h3></div><div class="table-actions"><button class="dashboard-button" data-quick="task">+ Task</button><button class="dashboard-button" data-quick="time">+ Time log</button><button class="dashboard-button" data-quick="lead">+ Lead</button><button class="dashboard-button" data-quick="invoices">Invoices</button><button class="dashboard-button" data-quick="finance">Finance &amp; Tax</button></div>
      <div class="workspace-metrics"><div><span>Revenue this week</span><strong>${ctx.money(received(ctx.weekStart()))}</strong></div><div><span>Revenue this month</span><strong>${ctx.money(received(today.slice(0,7)+"-01"))}</strong></div></div>
      <h3 class="workspace-subhead">Pinned clients</h3><div class="table-actions">${hubs.map(h=>`<button class="dashboard-button" data-open-hub="${h.client_id}">${esc(label(h.client_id))}</button>`).join("")||'<p class="muted">Pin a client from their knowledge hub.</p>'}</div></div>
@@ -373,31 +374,39 @@ export function setupUpgrades(ctx) {
    const allowed=clients.filter(c=>allocatedIds.has(c.client_id))
      .sort((a,b)=>(a.company_name||a.full_name).localeCompare(b.company_name||b.full_name));
    const workspace=$("staff-workspace-content");
-   const weeklyMinutes=timeLogs.filter(log=>allocatedIds.has(log.client_id)&&log.created_by===me.id&&log.work_date>=ctx.weekStart()&&log.work_date<=ctx.weekEnd(ctx.weekStart())).reduce((sum,log)=>sum+Number(log.minutes),0);
-   const ownOpen=tasks.filter(task=>allocatedIds.has(task.client_id)&&task.assigned_to===me.id&&task.status!=="Completed").length;
-   $("staff-dashboard-summary").innerHTML=`<div class="panel staff-dashboard"><h3>Welcome, ${esc((me.full_name||"").split(" ")[0]||"there")}</h3>
-     <div class="stats"><div class="stat"><div><b>${allowed.length}</b><span>Assigned clients</span></div></div>
-     <div class="stat"><div><b>${ownOpen}</b><span>My open tasks</span></div></div>
-     <div class="stat"><div><b>${(weeklyMinutes/60).toFixed(1)}h</b><span>My time this week</span></div></div></div>
-     <div class="table-actions"><button class="dashboard-button" data-staff-jump="files">Files</button><button class="dashboard-button" data-staff-jump="time">Time Tracking</button><button class="dashboard-button" data-staff-jump="knowledge">Knowledge &amp; Onboarding</button><button class="dashboard-button" data-staff-jump="chat">Chat</button></div></div>`;
-   $("staff-dashboard-summary").querySelectorAll("[data-staff-jump]").forEach(button=>button.onclick=()=>ctx.go(button.dataset.staffJump));
-   workspace.innerHTML=allowed.map(client=>{
-     const clientTasks=tasks.filter(task=>task.client_id===client.client_id);
-     const ownLogs=timeLogs.filter(log=>log.client_id===client.client_id&&log.created_by===me.id);
-     const name=client.company_name||client.full_name;
-     return `<section class="panel workspace-staff-card">
-       <div class="panel-head"><h3>${esc(name)}</h3></div>${client.company_name&&client.full_name?`<p class="muted small">${esc(client.full_name)}</p>`:""}
-       <h3>Client tasks</h3>
-       ${clientTasks.map(task=>`<div class="upgrade-row"><strong>${esc(task.title)}</strong>
-         <small>${esc(task.status)} · ${esc(task.due_date||"No due date")}${task.assigned_to===me.id?" · Assigned to you":""}</small>
-         ${task.description?`<p>${esc(task.description)}</p>`:""}</div>`).join("")||'<p class="muted">No tasks for this client yet.</p>'}
-       <h3>My time logs</h3>
-       ${ownLogs.map(log=>`<p>${esc(log.work_date)} · ${esc(log.description)} · ${Number(log.minutes)} min</p>`).join("")||'<p class="muted">No time logged for this client yet.</p>'}
-       <div class="table-actions"><button type="button" class="mini" data-staff-client="${esc(client.client_id)}">Open client workspace</button>
-       <button type="button" class="mini" data-staff-log="${esc(client.client_id)}">+ Log time for ${esc(name)}</button></div>
-     </section>`;
-   }).join("")||'<div class="panel"><h2>No clients assigned yet</h2><p class="muted">Your assigned clients will appear here when the admin allocates them to you.</p></div>';
-   $("staff-log").disabled=!allowed.length;
+   const week=ctx.weekStart(),end=ctx.weekEnd(week);
+   const ownLogs=timeLogs.filter(log=>allocatedIds.has(log.client_id)&&log.created_by===me.id);
+   const weeklyLogs=ownLogs.filter(log=>inRange(log.work_date,week,end));
+   const weeklyMinutes=weeklyLogs.reduce((sum,log)=>sum+Number(log.minutes),0);
+   const openTasks=tasks.filter(task=>allocatedIds.has(task.client_id)&&task.assigned_to===me.id&&task.status!=="Completed")
+     .sort((a,b)=>(a.due_date||"9999").localeCompare(b.due_date||"9999"));
+   const prettyDate=date=>date?new Date(date+"T12:00:00+10:00").toLocaleDateString("en-AU",{day:"2-digit",month:"short",year:"numeric",timeZone:"Australia/Brisbane"}):"No due date";
+   const clientName=id=>{const client=allowed.find(row=>row.client_id===id);return client?.company_name||client?.full_name||"Client";};
+   const stat=(icon,number,title)=>`<div class="stat"><i aria-hidden="true">${icon}</i><div><b>${number}</b><span>${title}</span></div></div>`;
+   $("staff-dashboard-summary").innerHTML=`<div class="hero-panel">
+     <div class="hero-copy"><h1>Welcome, <em>${esc((me.full_name||"").split(" ")[0]||"there")}</em></h1><p>Your assigned clients, tasks and time for the week.</p>
+     <div class="stats">${stat("♙",allowed.length,"Assigned clients")}${stat("☷",openTasks.length,"My open tasks")}${stat("◷",(weeklyMinutes/60).toFixed(1)+"h","My time this week")}</div></div>
+     <div class="hero-art"><img src="workspace-2.png" alt="Haus Of Assistants workspace"><div class="hero-quote">Organisation<br><em>creates freedom</em></div></div>
+   </div>`;
+   workspace.innerHTML=`<section class="panel dashboard-secondary">
+     <div class="panel-head"><h3>My clients</h3></div>
+     ${allowed.map(client=>{
+       const name=clientName(client.client_id);
+       return `<div class="client-dash"><span class="client-dot">${esc(name.slice(0,2).toUpperCase())}</span><div><strong>${esc(name)}</strong><small>${esc(client.full_name)}</small></div>
+         <button type="button" class="text-btn" data-staff-client="${esc(client.client_id)}">Open</button></div>`;
+     }).join("")||'<p class="muted small">No clients assigned yet.</p>'}
+   </section>
+   <section class="panel time-dashboard"><div class="panel-head"><h3>This week’s time tracking</h3><button class="text-btn" data-staff-jump="time">View all</button></div>
+     <div class="staff-time-total"><strong>${(weeklyMinutes/60).toFixed(1)}h</strong><span class="muted small">My time logged</span></div>
+     ${weeklyLogs.slice(0,3).map(log=>`<div class="dashboard-event"><strong>${esc(log.description)}</strong><small class="muted">${esc(clientName(log.client_id))} · ${esc(prettyDate(log.work_date))} · ${Number(log.minutes)} min</small></div>`).join("")||'<p class="muted small">No time logged this week.</p>'}
+   </section>
+   <section class="panel"><div class="panel-head"><h3>Upcoming tasks</h3></div>
+     ${openTasks.slice(0,5).map(task=>`<div class="dash-task"><span class="task-check" aria-hidden="true"></span><div><strong>${esc(task.title)}</strong><small>${esc(clientName(task.client_id))}</small></div><span class="due-pill">${esc(prettyDate(task.due_date))}</span></div>`).join("")||'<p class="muted small">No open tasks assigned to you.</p>'}
+   </section>
+   <section class="panel"><div class="panel-head"><h3>Quick actions</h3></div>
+     <div class="table-actions staff-quick-actions"><button id="staff-log" class="dashboard-button" ${allowed.length?"":"disabled"}>+ Add time log</button><button class="dashboard-button" data-staff-jump="files">Files</button><button class="dashboard-button" data-staff-jump="knowledge">Knowledge &amp; Onboarding</button><button class="dashboard-button" data-staff-jump="chat">Chat</button></div>
+   </section>`;
+   workspace.querySelectorAll("[data-staff-jump]").forEach(button=>button.onclick=()=>ctx.go(button.dataset.staffJump));
    function openTimeLog(clientId=""){
      showModal(`<h2>Add staff time log</h2><form id="staff-log-form">${clientSelect(clientId,allowed)}${field("work_date","Date",brisbaneDate(),"date",true)}
        ${field("description","Description","","text",true)}${field("start_time","Start","","time",true)}${field("end_time","End","","time",true)}<button class="primary">Save time log</button></form>`);
@@ -412,14 +421,11 @@ export function setupUpgrades(ctx) {
    }
    $("staff-log").onclick=()=>openTimeLog();
    workspace.querySelectorAll("[data-staff-client]").forEach(button=>{
-     button.onclick=guard(()=>openStaffClient(allowed.find(client=>client.client_id===button.dataset.staffClient)));
-   });
-   workspace.querySelectorAll("[data-staff-log]").forEach(button=>{
-     button.onclick=()=>openTimeLog(button.dataset.staffLog);
+     button.onclick=guard(()=>openStaffClient(allowed.find(client=>client.client_id===button.dataset.staffClient),openTimeLog));
    });
  }
 
- async function openStaffClient(client){
+ async function openStaffClient(client,logTime){
    if(!client||data().role!=="staff")return;
    const cid=client.client_id;
    const [files,leads,reports,hubs]=await Promise.all([
@@ -428,7 +434,8 @@ export function setupUpgrades(ctx) {
      get(table("performance_reports").select("week_start,report").eq("client_id",cid).order("week_start",{ascending:false})),
      get(supabase.rpc("staff_client_knowledge",{wanted:cid}))
    ]);
-   const {timeLogs,timeReports}=data();
+   const {tasks,timeLogs,timeReports}=data();
+   const clientTasks=tasks.filter(task=>task.client_id===cid);
    const clientLogs=timeLogs.filter(log=>log.client_id===cid);
    const weeklyReports=timeReports.filter(report=>report.client_id===cid);
    const hub=hubs[0];
@@ -436,8 +443,10 @@ export function setupUpgrades(ctx) {
    const textBlock=value=>`<p style="white-space:pre-wrap">${esc(value)}</p>`;
    showModal(`<h2>${esc(client.company_name||client.full_name)}</h2>
      <div class="table-actions"><button class="mini" type="button" id="staff-client-chat">Open chat</button>
-     <button class="dashboard-button" type="button" id="staff-client-password">Open password vault</button></div>
+     <button class="dashboard-button" type="button" id="staff-client-password">Open password vault</button>
+     ${logTime?'<button class="dashboard-button" type="button" id="staff-client-log">+ Log time</button>':""}</div>
      <label>Upload files<input id="staff-file-upload" type="file" multiple></label>
+     ${section("Tasks",clientTasks.map(task=>`<div class="dashboard-event"><strong>${esc(task.title)}</strong><small class="muted">${esc(task.status)} · ${esc(task.due_date||"No due date")}</small>${task.description?textBlock(task.description):""}</div>`),"No tasks for this client yet.")}
      ${section("Files",files.map(file=>`<div class="upgrade-row"><strong>${esc(file.name)}</strong><button class="mini" type="button" data-staff-file="${esc(file.id)}">Download</button></div>`),"No client files yet.")}
      ${section("Knowledge hub",Object.entries(hub?.details||{}).filter(([,value])=>value).map(([key,value])=>`<div><strong>${esc(key)}</strong>${textBlock(value)}</div>`),"No shared knowledge entries yet.")}
      ${section("Onboarding",(hub?.checklist||[]).map(item=>`<p>${item.done?"Complete":"To do"} · ${esc(item.name)}</p>`),"No onboarding entries yet.")}
@@ -447,6 +456,7 @@ export function setupUpgrades(ctx) {
      ${section("Weekly time reports",weeklyReports.map(report=>`<div class="upgrade-row"><span>${esc(report.week_start)} to ${esc(report.week_end)}</span><button class="mini" type="button" data-staff-report="${esc(report.id)}">Download PDF</button></div>`),"No time reports yet.")}
      ${section("Performance reports",reports.map(row=>`<details><summary>Week of ${esc(row.week_start)}</summary>${reportMetrics.map(([key,title])=>`<p>${title} · ${esc(row.report?.[key]??"—")}</p>`).join("")}${textBlock(row.report?.achievements||"")}${textBlock(row.report?.notes||"")}</details>`),"No performance reports yet.")}`);
    $("staff-client-chat").onclick=()=>{closeModal();ctx.go("chat");};
+   if($("staff-client-log"))$("staff-client-log").onclick=()=>logTime(cid);
    $("staff-client-password").onclick=()=>{closeModal();ctx.quick("password",cid);};
    $("staff-file-upload").onchange=guard(async event=>{
      const input=event.target;
@@ -462,7 +472,7 @@ export function setupUpgrades(ctx) {
          const result=await table("files").insert({client_id:cid,name:file.name,path,content_type:type,size_bytes:file.size,uploaded_by:data().me.id});
          if(result.error){await storage.remove([path]);throw result.error;}
        }
-       if(input.isConnected)await openStaffClient(client);
+       if(input.isConnected)await openStaffClient(client,logTime);
        flash("Files uploaded.",true);
      }finally{if(input.isConnected){input.value="";input.disabled=false;}}
    });
