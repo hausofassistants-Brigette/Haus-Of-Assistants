@@ -262,6 +262,7 @@ async function renderAvatar(p=me){if(!p)return;let src="";if(p.avatar_path){cons
 async function notifyAdmin(event_type,source_id){if(cfg.BETA)return;try{await supabase.functions.invoke("notify-admin",{body:{event_type,source_id}})}catch(e){console.warn("Admin email notification could not be sent",e)}}
 async function notifyClient(event_type,source_id){if(cfg.BETA)return;try{const {data,error}=await supabase.functions.invoke("notify-client",{body:{event_type,source_id}});if(error||!data?.success)console.warn("Client email notification could not be sent",data?.error||error)}catch(e){console.warn("Client email notification could not be sent",e)}}
 function setupNotificationUI(){
+ $("notification-shortcut").onclick=()=>go("notifications");
  $("hoa-mark-all").onclick=markAllNotificationsRead;
  $("hoa-clear-all").onclick=clearAllNotifications;
 }

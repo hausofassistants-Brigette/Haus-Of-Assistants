@@ -461,10 +461,16 @@ body[data-portal-role="staff"] #nav .nav-divider{display:none}
 .chat-message{align-self:flex-start;max-width:min(85%,620px);padding:10px 12px;border-radius:12px;background:#fffdfb;border:1px solid #e9e0d6}
 .chat-message-own{align-self:flex-end;background:#eee4d7}
 .chat-message p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 0;line-height:1.5}
-#direct-chat-form:not([hidden]){display:grid;gap:8px;margin-top:10px}
-#direct-chat-form label{display:grid;gap:4px;font-size:13px;font-weight:700}
-#direct-chat-form textarea{display:block;width:100%;resize:vertical;min-height:78px}
-#direct-chat-form .primary{justify-self:end}
+#direct-chat-form:not([hidden]){display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #e9e0d6}
+#direct-chat-form label{display:grid;gap:6px;font-size:12px;font-weight:600}
+#direct-chat-form textarea{
+  display:block;box-sizing:border-box;width:100%;min-width:0;min-height:64px;
+  padding:10px 12px;resize:vertical;font:inherit;font-size:13px;font-weight:400;line-height:1.5;
+  border:1px solid #d8d1c8;background:#fffdfb;
+}
+#direct-chat-form textarea::placeholder{font:inherit;color:#71685e;opacity:1}
+.chat-composer-actions{display:flex;justify-content:flex-end}
+.chat-composer-actions .primary{margin:0}
 @media(max-width:650px){
  .workspace-chat{grid-template-columns:minmax(0,1fr);gap:12px}
  #direct-chat-contacts{grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr))}
@@ -472,7 +478,10 @@ body[data-portal-role="staff"] #nav .nav-divider{display:none}
 }
 
 [hidden]{display:none!important}
-#nav [data-section="notifications"] .badge{margin-left:auto}
+.top-actions{gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.top-actions #notification-shortcut{white-space:nowrap;min-height:34px;padding:6px 10px}
+#notification-shortcut .badge{display:inline-block;min-width:18px;margin-left:5px;padding:2px 5px;text-align:center}
+#notification-shortcut .badge[hidden]{display:none}
 .modal #modal-close{position:sticky;top:0;float:right;margin:0 0 0 8px;right:auto}
 .modal:not(.preview-mode) #modal-body{padding-top:3px}
 .modal label:has(>input[type="checkbox"]),#client-hub-form label:has(>input[type="checkbox"]){display:flex;align-items:center;justify-content:flex-start;gap:9px}

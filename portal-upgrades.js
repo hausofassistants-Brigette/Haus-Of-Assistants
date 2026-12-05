@@ -492,7 +492,7 @@ export function setupUpgrades(ctx) {
    if(data().currentSection!=="chat")return;
    let open=contacts.find(contact=>contact.id===chatContact)||contacts[0];
    $("chat-content").innerHTML=`<div class="panel workspace-chat"><div id="direct-chat-contacts" aria-label="Chat contacts"></div><div class="chat-conversation"><h3 id="direct-chat-recipient"></h3><div id="direct-chat-thread" aria-live="polite"></div>
-     <form id="direct-chat-form"><label>Message<textarea name="body" rows="3" maxlength="4000" placeholder="Write a message…" required></textarea></label><button class="primary">Send message</button></form></div></div>`;
+     <form id="direct-chat-form"><label>Message<textarea name="body" rows="2" maxlength="4000" placeholder="Write a message…"></textarea></label><div class="chat-composer-actions"><button class="primary" type="submit">Send message</button></div></form></div></div>`;
    const contactsElement=$("direct-chat-contacts"),thread=$("direct-chat-thread"),form=$("direct-chat-form");
    async function loadThread(){
      if(data().currentSection!=="chat"||!thread.isConnected){clearInterval(chatTimer);return;}
