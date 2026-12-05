@@ -213,9 +213,9 @@ export function setupUpgrades(ctx) {
    const list=(head,rows)=>`<div class="panel"><h3>${head}</h3>${rows.join("")||'<p class="muted">Nothing scheduled.</p>'}</div>`;
    const line=text=>`<p class="upgrade-activity">${esc(text)}</p>`;
    const agenda=cachedLeads.filter(row=>!["Converted","Closed"].includes(row.status));
-   $("overview-upgrades").innerHTML=`<div class="panel"><h3>Quick actions</h3><div class="table-actions"><button class="mini" data-quick="task">+ Task</button><button class="mini" data-quick="time">+ Time log</button><button class="mini" data-quick="lead">+ Lead</button><button class="mini" data-quick="invoices">Invoices</button><button class="mini" data-quick="finance">Finance &amp; Tax</button></div>
-     <p>Revenue this week <strong>${ctx.money(received(ctx.weekStart()))}</strong> · Revenue this month <strong>${ctx.money(received(today.slice(0,7)+"-01"))}</strong></p>
-     <h3>Pinned clients</h3><div class="table-actions">${hubs.map(h=>`<button class="mini" data-open-hub="${h.client_id}">${esc(label(h.client_id))}</button>`).join("")||'<p class="muted">Pin a client from their knowledge hub.</p>'}</div></div>
+   $("overview-upgrades").innerHTML=`<div class="panel workspace-quick"><h3>Quick actions</h3><div class="table-actions"><button class="mini" data-quick="task">+ Task</button><button class="mini" data-quick="time">+ Time log</button><button class="mini" data-quick="lead">+ Lead</button><button class="mini" data-quick="invoices">Invoices</button><button class="mini" data-quick="finance">Finance &amp; Tax</button></div>
+     <div class="workspace-metrics"><div><span>Revenue this week</span><strong>${ctx.money(received(ctx.weekStart()))}</strong></div><div><span>Revenue this month</span><strong>${ctx.money(received(today.slice(0,7)+"-01"))}</strong></div></div>
+     <h3 class="workspace-subhead">Pinned clients</h3><div class="table-actions">${hubs.map(h=>`<button class="mini" data-open-hub="${h.client_id}">${esc(label(h.client_id))}</button>`).join("")||'<p class="muted">Pin a client from their knowledge hub.</p>'}</div></div>
      <div class="panel"><h3>Weekly client allocations</h3>${hours}</div>
      <div class="upgrade-grid">
      ${list("Daily to-do list",tasks.filter(row=>row.status!=="Completed"&&row.due_date&&row.due_date<=today).map(row=>line(row.title+" · "+row.due_date)))}
@@ -298,7 +298,7 @@ export function setupUpgrades(ctx) {
    $("staff-list").innerHTML=members.map(person=>{
      const assigned=tasks.filter(t=>t.assigned_to===person.id);
      const time=timeLogs.filter(t=>t.created_by===person.id&&t.work_date>=ctx.weekStart()).reduce((sum,t)=>sum+Number(t.minutes),0)/60;
-     return `<div class="panel"><h3>${esc(person.full_name)} <small>${esc(person.status)}</small></h3><p>${esc(person.email)} · Staff</p><p>${esc(allocations.filter(a=>a.staff_id===person.id).map(a=>label(a.client_id)).join(", ")||"No client allocations")}</p><p>${assigned.filter(t=>t.status!=="Completed").length} open tasks · ${assigned.filter(t=>t.status==="Completed").length} completed · ${time.toFixed(2)}h this week</p><button class="mini" data-staff-edit="${person.id}">Manage staff</button></div>`;
+     return `<div class="panel workspace-staff-card"><div class="panel-head"><h3>${esc(person.full_name)}</h3><span class="badge ${person.status==="Active"?"active":"archived"}">${esc(person.status)}</span></div><p class="muted small">${esc(person.email)}</p><p>${esc(allocations.filter(a=>a.staff_id===person.id).map(a=>label(a.client_id)).join(", ")||"No client allocations")}</p><p>${assigned.filter(t=>t.status!=="Completed").length} open tasks · ${assigned.filter(t=>t.status==="Completed").length} completed · ${time.toFixed(2)}h this week</p><button class="mini" data-staff-edit="${person.id}">Manage staff</button></div>`;
    }).join("")||'<p class="muted">No staff accounts yet.</p>';
    $("staff-list").querySelectorAll("[data-staff-edit]").forEach(button=>button.onclick=()=>{
      const person=members.find(row=>row.id===button.dataset.staffEdit);
@@ -335,8 +335,8 @@ export function setupUpgrades(ctx) {
      const clientTasks=tasks.filter(task=>task.client_id===client.client_id);
      const ownLogs=timeLogs.filter(log=>log.client_id===client.client_id&&log.created_by===me.id);
      const name=client.company_name||client.full_name;
-     return `<section class="panel">
-       <h2>${esc(name)}</h2>${client.company_name&&client.full_name?`<p class="muted small">${esc(client.full_name)}</p>`:""}
+     return `<section class="panel workspace-staff-card">
+       <div class="panel-head"><h3>${esc(name)}</h3></div>${client.company_name&&client.full_name?`<p class="muted small">${esc(client.full_name)}</p>`:""}
        <h3>Client tasks</h3>
        ${clientTasks.map(task=>`<div class="upgrade-row"><strong>${esc(task.title)}</strong>
          <small>${esc(task.status)} · ${esc(task.due_date||"No due date")}${task.assigned_to===me.id?" · Assigned to you":""}</small>
@@ -431,25 +431,26 @@ export function setupUpgrades(ctx) {
    const contacts=await get(supabase.rpc("beta_chat_contacts"));
    if(data().currentSection!=="chat")return;
    let open=contacts.find(contact=>contact.id===chatContact)||contacts[0];
-   $("chat-content").innerHTML=`<div class="panel"><div class="filters" id="direct-chat-contacts"></div><div id="direct-chat-thread" aria-live="polite"></div>
-     <form id="direct-chat-form"><label>Message<textarea name="body" rows="3" maxlength="4000" required></textarea></label><button class="primary">Send message</button></form></div>`;
+   $("chat-content").innerHTML=`<div class="panel workspace-chat"><div id="direct-chat-contacts" aria-label="Chat contacts"></div><div class="chat-conversation"><h3 id="direct-chat-recipient"></h3><div id="direct-chat-thread" aria-live="polite"></div>
+     <form id="direct-chat-form"><label>Message<textarea name="body" rows="3" maxlength="4000" placeholder="Write a message…" required></textarea></label><button class="primary">Send message</button></form></div></div>`;
    const contactsElement=$("direct-chat-contacts"),thread=$("direct-chat-thread"),form=$("direct-chat-form");
    async function loadThread(){
      if(data().currentSection!=="chat"||!thread.isConnected){clearInterval(chatTimer);return;}
+     $("direct-chat-recipient").textContent=open?.full_name||"Chat";
      if(!open){thread.textContent="No available chat contacts.";form.hidden=true;return;}
      const target=open;
      const rows=await get(table("beta_direct_messages").select("sender_id,recipient_id,body,created_at")
        .or(`and(sender_id.eq.${me.id},recipient_id.eq.${target.id}),and(sender_id.eq.${target.id},recipient_id.eq.${me.id})`)
        .order("created_at",{ascending:false}).limit(100));
      if(open!==target||!thread.isConnected||data().currentSection!=="chat")return;
-     const markup=rows.reverse().map(row=>`<div class="upgrade-row"><strong>${row.sender_id===me.id?"You":esc(target.full_name)}</strong><small>${esc(formatCall(row.created_at))}</small><div class="email-body">${esc(row.body)}</div></div>`).join("")||"<p>No messages yet.</p>";
+     const markup=rows.reverse().map(row=>`<article class="chat-message ${row.sender_id===me.id?"chat-message-own":""}"><small>${row.sender_id===me.id?"You":esc(target.full_name)} · ${esc(formatCall(row.created_at))}</small><p>${esc(row.body)}</p></article>`).join("")||"<p>No messages yet.</p>";
      if(thread.dataset.messageMarkup!==markup){thread.innerHTML=markup;thread.dataset.messageMarkup=markup;}
      form.hidden=false;
    }
    function renderContacts(){
      const term=$("chat-search").value.trim().toLowerCase();
      contactsElement.innerHTML=contacts.filter(contact=>[contact.full_name,contact.company_name,contact.role].join(" ").toLowerCase().includes(term))
-       .map(contact=>`<button type="button" class="${open?.id===contact.id?"primary":"mini"}" data-chat-contact="${esc(contact.id)}">${esc(contact.full_name)} · ${esc(contact.role)}</button>`).join("")||"<p>No matching contacts.</p>";
+       .map(contact=>`<button type="button" class="chat-contact" aria-pressed="${open?.id===contact.id}" data-chat-contact="${esc(contact.id)}"><strong>${esc(contact.full_name)}</strong><small>${esc(contact.role)}</small></button>`).join("")||"<p>No matching contacts.</p>";
      contactsElement.querySelectorAll("[data-chat-contact]").forEach(button=>button.onclick=guard(async()=>{
        open=contacts.find(contact=>contact.id===button.dataset.chatContact);
        chatContact=open.id;form.reset();renderContacts();await loadThread();
