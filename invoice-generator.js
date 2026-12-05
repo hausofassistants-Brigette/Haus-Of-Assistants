@@ -195,7 +195,8 @@ export function setupInvoiceGenerator(context) {
   }
   async function publish(invoice) {
     const testMode=context.beta;
-    if(!confirm(testMode?"Publish this test invoice and record a simulated email?":"Publish this invoice and email it to the selected client?"))return;
+    if(context.verifyEmail&&!/^INV-VERIFY-[a-z0-9-]+$/i.test(invoice.invoice_number))return flash("Use an INV-VERIFY- invoice number for this email test.");
+    if(!confirm(context.verifyEmail?"Send this verification invoice to the automated test inbox?":testMode?"Publish this test invoice and record a simulated email?":"Publish this invoice and email it to the selected client?"))return;
     if(testMode){
       const {error}=await supabase.rpc("publish_beta_invoice",{wanted:invoice.id});
       if(error)return flash(error.message);

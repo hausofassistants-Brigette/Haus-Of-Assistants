@@ -3,6 +3,7 @@ import { setupInvoiceGenerator } from "./invoice-generator.js";
 import { createClient as createSupabaseClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { jsPDF } from "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm";
 const cfg=window.HOA_CONFIG||{};const ready=cfg.SUPABASE_URL&&cfg.SUPABASE_PUBLISHABLE_KEY&&!cfg.SUPABASE_URL.includes("YOUR_PROJECT")&&!cfg.SUPABASE_PUBLISHABLE_KEY.includes("YOUR_SB_");
+const invoiceEmailVerification=cfg.BETA===true&&new URLSearchParams(location.search).get("invoice-verification")==="1";
 const supabase=ready?createSupabaseClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 let session=null,me=null,role=null,currentSection="overview",tasks=[],messages=[],files=[],invoices=[],clients=[],timeLogs=[],timeReports=[],channel=null,activeChatClient=null,portalIdentities=new Map(),vaultCredentials=[],activeVaultClient=null;
 document.documentElement.dataset.portalJs="loaded";
@@ -97,7 +98,7 @@ async function renderEmailHistory(){
  displayEmailHistory();
 }
 async function liveInvoiceApi(route,body){
- if(cfg.BETA)return {error:"Live invoice email is disabled in previews."};
+ if(cfg.BETA&&!(invoiceEmailVerification&&route==="send-invoice"))return {error:"Live invoice email is disabled in previews."};
  const {data}=await supabase.auth.getSession();
  if(!data.session)return {error:"Please sign in again."};
  try{
@@ -328,7 +329,7 @@ function betaEmailPreview(email){
 
 const invoiceGenerator=setupInvoiceGenerator({
  $,esc,supabase,showModal,closeModal,flash,clients:activeClients,session:()=>session,
- beta:cfg.BETA===true,notifyPublished:notifyPublishedInvoice,
+ beta:cfg.BETA===true&&!invoiceEmailVerification,verifyEmail:invoiceEmailVerification,notifyPublished:notifyPublishedInvoice,
  reload:async()=>{await loadInvoices();renderInvoices();renderOverview();}
 });
 $("new-invoice-btn").onclick=()=>{if(role==="admin")invoiceGenerator.edit();};
