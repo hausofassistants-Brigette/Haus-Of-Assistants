@@ -29,7 +29,7 @@ body{background:var(--beige2);color:#22201e}.login-card,.panel,.client-section,.
 .preview-x{border:0;background:transparent;font-size:28px;line-height:1;cursor:pointer;padding:2px 6px;color:inherit;border-radius:8px}.preview-x:hover{background:rgba(0,0,0,.06)}
 
 /* Previews use their own single X close control */
-#modal.preview-mode #modal-close{display:none!important}
+
 
 /* Profile identity shown beside portal activity */
 .identity-badge{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;font-size:12px;font-weight:600}.identity-badge img{width:24px;height:24px;border-radius:50%;object-fit:cover;border:1px solid rgba(0,0,0,.1);background:#f2eee8}.message-sender{margin-bottom:8px}.message-sender .identity-badge img{width:30px;height:30px}.item-owner{display:flex;align-items:center;gap:5px;margin-top:7px;font-size:11px;color:var(--muted)}.item-owner .identity-badge{font-size:11px}.item-owner .identity-badge img{width:20px;height:20px}
@@ -400,3 +400,30 @@ input,select,textarea{border-radius:12px}
 .upgrade-row{display:grid;gap:5px;padding:9px 0;border-bottom:1px solid #e6ded6}
 .upgrade-row progress{width:100%;accent-color:#806c59}
 .upgrade-activity{margin:5px 0}
+
+/* Keep controls in the header and above the PDF viewer's content. */
+.modal .modal-close{z-index:3;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--paper,#f8f5ef);line-height:1}
+.modal.preview-mode .modal-card{padding-top:42px}
+.modal.preview-mode .preview-x{display:none}
+.top-actions #hoa-notify-btn{width:36px;height:36px;font-size:16px;box-shadow:none}
+.top-actions #hoa-notify-panel{top:44px;width:min(380px,calc(100vw - 32px))}
+.compact-file-row{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;width:100%}
+.compact-file-details{flex:1;min-width:0}
+.compact-file-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:1.35}
+.compact-file-name:focus{white-space:normal;overflow-wrap:anywhere}
+.compact-file-meta{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:5px}
+.compact-file-meta .item-owner{margin:0}
+.compact-file-actions{flex:none}
+.outreach-metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}
+.outreach-metrics-grid>div{background:#fff;padding:10px 12px;border:1px solid #e6ded6;border-radius:8px}
+.outreach-metrics-grid strong,.outreach-metrics-grid span{display:block}
+.outreach-metrics-grid strong{font-size:21px}
+.outreach-metrics-grid span{font-size:12px}
+.outreach-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px;margin-top:16px}
+.outreach-lane{min-width:0;padding:12px;background:#f8f5ef;border:1px solid #e6ded6;border-radius:10px}
+.outreach-lane h3{font-size:14px;margin:0 0 10px;display:flex;justify-content:space-between;gap:6px}
+.outreach-lead{background:#fff;border:1px solid #e6ded6;border-radius:8px;padding:10px;margin-bottom:8px;overflow-wrap:anywhere}
+.outreach-lead small,.outreach-lead p{display:block;margin:4px 0 0;font-size:12px}
+.outreach-note{color:#64594d}
+#outreach-list>.table-wrap{background:#fff;border-radius:10px;margin-top:12px}
+@media(max-width:640px){.compact-file-row{flex-wrap:wrap}.compact-file-details{flex-basis:100%}.compact-file-actions{flex:1;flex-wrap:wrap}}

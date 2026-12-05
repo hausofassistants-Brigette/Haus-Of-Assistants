@@ -20,57 +20,71 @@ export function invoiceTotal(items) {
 const shownDate = date => date?.split("-").reverse().join(" / ") || "—";
 
 export async function buildInvoicePdf(invoice, brand) {
-  const document = new jsPDF();
+  const document = new jsPDF({format:"letter"});
+  document.setProperties({title:invoice.invoice_number+" | Haus Of Assistants"});
   const data = invoice.generated;
   const image = new Image();
   image.src = "/invoice-logo.png";
   await image.decode();
-  document.addImage(image,"PNG",17,10,38,38);
-  document.setFontSize(24).text("INVOICE",190,21,{align:"right"});
-  document.setFontSize(10).text([
-    "Invoice No.  " + invoice.invoice_number,
-    "Issue Date   " + shownDate(invoice.issue_date),
-    "Due Date     " + shownDate(invoice.due_date)
-  ],190,29,{align:"right"});
-  document.setDrawColor(109,92,77).line(17,51,193,51);
-  document.setFont("helvetica","bold").text("FROM",17,59).text("BILL TO",110,59);
-  document.setFont("helvetica","normal");
-  const sender = document.splitTextToSize([brand.business,brand.name,"ABN: " + brand.abn,brand.email].join("\n"),80);
-  const recipient = document.splitTextToSize(Object.values(data.billing).filter(Boolean).join("\n"),82);
-  document.text(sender,17,66).text(recipient,110,66);
-  let y = 71 + Math.max(sender.length,recipient.length) * 4;
+  document.addImage(image,"PNG",16.5,14,64.8,64.8);
+  document.setFont("helvetica","bold").setFontSize(27).text("INVOICE",199,27,{align:"right"});
+  document.setFontSize(8).text("Invoice No.  " + invoice.invoice_number,199,33,{align:"right"});
+  document.setFont("helvetica","normal").setFontSize(7.5).text([
+    "Issue Date:  " + shownDate(invoice.issue_date),
+    "Due Date:  " + shownDate(invoice.due_date)
+  ],199,38,{align:"right"});
+  document.setDrawColor(17).setLineWidth(.25).line(16.5,82,199,82);
+  document.setFont("helvetica","bold").setFontSize(6.5).text("FROM",16.5,89).text("BILL TO",110,89);
+  document.setFont("helvetica","normal").setFontSize(8);
+  const sender = document.splitTextToSize([brand.business,brand.name,"ABN: " + brand.abn,brand.email].join("\n"),85);
+  const {company,contact,address,email,phone}=data.billing||{};
+  const recipient = document.splitTextToSize([company,contact,address,email,phone].filter(Boolean).join("\n"),85);
+  document.text(sender,16.5,94).text(recipient,110,94);
+  let y = 96 + Math.max(sender.length,recipient.length) * 3.3;
   if(data.start) {
     document.text("Service period   " + shownDate(data.start) + " – " + shownDate(data.end),17,y);
     y += 8;
   }
+  const columns=[16.5,97,117,145,172,199];
   function header() {
-    document.setFillColor(235,227,219).rect(17,y,176,8,"F");
-    document.setFont("helvetica","bold");
-    document.text("DESCRIPTION",19,y+5.5);
-    ["QTY","RATE","GST","AMOUNT"].forEach((label,i)=>document.text(label,[114,140,163,190][i],y+5.5,{align:"right"}));
-    document.setFont("helvetica","normal");
-    y += 13;
+    document.setFillColor(17).rect(columns[0],y,182.5,7,"F");
+    document.setTextColor(255).setFontSize(7).setFont("helvetica","bold");
+    document.text("DESCRIPTION",columns[0]+2,y+4.5);
+    ["QTY","RATE","GST","AMOUNT"].forEach((label,i)=>{
+      document.text(label,(columns[i+1]+columns[i+2])/2,y+4.5,{align:"center"});
+    });
+    document.setTextColor(17).setFont("helvetica","normal").setFontSize(7.5);
+    y += 7;
   }
   header();
-  for(const item of data.items) {
-    const lines = document.splitTextToSize(item.description,84);
-    if(y + lines.length*4 > 264) { document.addPage(); y=22; header(); }
-    document.text(lines,19,y);
-    [String(item.quantity),money.format(item.rate),"$0.00",money.format(invoiceTotal([item]))].forEach((label,i)=>document.text(label,[114,140,163,190][i],y,{align:"right"}));
-    y+=Math.max(9,lines.length*4+4);
+  const rows=[...data.items];
+  while(rows.length<4)rows.push(null);
+  for(const item of rows) {
+    const lines = document.splitTextToSize(item?.description||"",columns[1]-columns[0]-4);
+    const rowHeight=Math.max(6,lines.length*3.2+3);
+    if(y+rowHeight>257){document.addPage();y=18;header();}
+    document.setDrawColor(222).line(columns[0],y+rowHeight,199,y+rowHeight);
+    if(item){
+      document.text(lines,columns[0]+2,y+4);
+      [String(item.quantity),money.format(item.rate),"$0.00",money.format(invoiceTotal([item]))].forEach((label,i)=>document.text(label,columns[i+2]-2,y+4,{align:"right"}));
+    }
+    y+=rowHeight;
   }
-  if(y>201) { document.addPage(); y=25; }
+  if(y>207){document.addPage();y=22;}
+  y+=6;
   const amount = money.format(invoiceTotal(data.items));
-  for(const [label,value] of [["Subtotal",amount],["GST","$0.00"],["TOTAL",amount],["Amount Due",money.format(Math.max(0,invoiceTotal(data.items)-Number(invoice.amount_paid||0)))]]) {
-    document.text(label,138,y).text(value,190,y,{align:"right"});
-    y+=7;
+  const due = money.format(Math.max(0,invoiceTotal(data.items)-Number(invoice.amount_paid||0)));
+  for(const [label,value,bold] of [["Subtotal",amount,false],["GST","$0.00",false],["TOTAL",amount,true],["Amount Due",due,true]]) {
+    if(label==="TOTAL")document.setFillColor(244).rect(149,y-4,50,6,"F");
+    document.setFont("helvetica",bold?"bold":"normal").setFontSize(bold?9:8);
+    document.text(label,151,y).text(value,197,y,{align:"right"});
+    y+=6;
   }
-  y+=5;
-  document.line(17,y,193,y);
-  document.setFont("helvetica","bold").text("PAYMENT DETAILS",17,y+9).text("NOTES",110,y+9);
-  document.setFont("helvetica","normal");
-  document.text(["Account Name: "+brand.account_name,"BSB: "+brand.bsb,"Account: "+brand.account_number,"Reference: "+invoice.invoice_number],17,y+16);
-  document.text(["Thank you for your business x","Payment terms: 3 business days"],110,y+16);
+  y+=7;
+  document.setFont("helvetica","bold").setFontSize(6.5).text("PAYMENT DETAILS",16.5,y).text("NOTES",110,y);
+  document.setFont("helvetica","normal").setFontSize(7.5);
+  document.text(["Account Name: "+brand.account_name,"BSB: "+brand.bsb+"   Account: "+brand.account_number,"Reference: "+invoice.invoice_number],16.5,y+5);
+  document.text(["Thank you for your business x","Payment terms: 3 business days"],110,y+5);
   return document;
 }
 

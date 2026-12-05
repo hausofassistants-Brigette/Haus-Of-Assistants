@@ -31,7 +31,7 @@ export function setupUpgrades(ctx) {
    try{await action(event.target,new FormData(event.target));}finally{if(button)button.disabled=false;}
  });};
 
- let leadClient="",leadStatus="",leadSearch="",period="week",cachedLeads=[],cachedEvents=[];
+ let leadClient="",leadStatus="",leadSearch="",period="week",leadView="board",cachedLeads=[],cachedEvents=[];
  function leadSummary(leads,events,start,end) {
    const ids=new Set(leads.map(row=>row.id));
    const matching=events.filter(event=>ids.has(event.lead_id)&&inRange(brisbaneDate(new Date(event.created_at)),start,end));
@@ -49,10 +49,22 @@ export function setupUpgrades(ctx) {
    const counts=leadSummary(clientLeads,cachedEvents,start,today);
    const cohort=clientLeads.filter(l=>inRange(brisbaneDate(new Date(l.created_at)),start,today));
    const rate=statuses=>cohort.length?Math.round(100*cohort.filter(lead=>cachedEvents.some(e=>e.lead_id===lead.id&&statuses.includes(e.status)&&brisbaneDate(new Date(e.created_at))<=today)).length/cohort.length)+"%":"—";
-   $("outreach-metrics").innerHTML=`<div class="panel"><p>${leadStatuses.slice(0,7).map((status,i)=>`${status} <strong>${counts[i]}</strong>`).join(" · ")}</p>
+   $("outreach-metrics").innerHTML=`<div class="panel"><div class="outreach-metrics-grid">${leadStatuses.slice(0,7).map((status,i)=>`<div><strong>${counts[i]}</strong><span>${status}</span></div>`).join("")}</div>
      <p>Response rate <strong>${rate(leadStatuses.slice(1,7))}</strong> · Booking rate <strong>${rate(["Call booked","Converted"])}</strong> · Conversion rate <strong>${rate(["Converted"])}</strong></p>
      <p class="muted small">Rates use leads added during the selected period.</p></div>`;
    $("outreach-list").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Lead</th><th>Client</th><th>Status</th><th>Follow-up</th><th>Discovery call (Brisbane)</th><th></th></tr></thead><tbody>${filtered.map(row=>`<tr><td><strong>${esc(row.name)}</strong><div>${esc(row.instagram)}</div></td><td>${esc(label(row.client_id))}</td><td>${esc(row.status)}</td><td>${esc(row.follow_up||"—")}</td><td>${esc(formatCall(row.discovery_call))}</td><td><button class="mini" data-lead-edit="${row.id}">Edit</button></td></tr>`).join("")||'<tr><td colspan="6">No matching leads.</td></tr>'}</tbody></table></div>`;
+   if(leadView==="board"){
+     const groups=leadStatus?[leadStatus]:leadStatuses.filter(status=>status!=="Closed"||filtered.some(row=>row.status==="Closed"));
+     $("outreach-list").innerHTML=`<div class="outreach-board" aria-label="Leads by stage">${groups.map(status=>{
+       const rows=filtered.filter(row=>row.status===status);
+       return `<section class="outreach-lane"><h3>${status} <span>${rows.length}</span></h3>${rows.map(row=>`<article class="outreach-lead">
+         <button type="button" class="text-btn" data-lead-edit="${row.id}">${esc(row.name)}</button>
+         <small>${esc([row.instagram,label(row.client_id)].filter(Boolean).join(" · "))}</small>
+         ${row.follow_up?`<p>Follow-up · ${esc(row.follow_up)}</p>`:""}
+         ${row.discovery_call?`<p>Call · ${esc(formatCall(row.discovery_call))}</p>`:""}
+         ${row.notes?`<p class="outreach-note">${esc(row.notes)}</p>`:""}</article>`).join("")||'<p class="muted small">No leads</p>'}</section>`;
+     }).join("")}</div>`;
+   }
    $("outreach-list").querySelectorAll("[data-lead-edit]").forEach(btn=>btn.onclick=()=>editLead(cachedLeads.find(row=>row.id===btn.dataset.leadEdit)));
  }
  async function outreach(){
@@ -63,6 +75,8 @@ export function setupUpgrades(ctx) {
    $("outreach-status").innerHTML='<option value="">All statuses</option>'+leadStatuses.map(s=>`<option ${s===leadStatus?"selected":""}>${s}</option>`).join("");
    $("outreach-status").onchange=event=>{leadStatus=event.target.value;renderLeadRows();};
    $("outreach-search").oninput=event=>{leadSearch=event.target.value.trim().toLowerCase();renderLeadRows();};
+   $("outreach-view").value=leadView;
+   $("outreach-view").onchange=event=>{leadView=event.target.value;renderLeadRows();};
    $("outreach-period").onchange=event=>{period=event.target.value;renderLeadRows();};
    $("add-lead").onclick=()=>editLead();
    renderLeadRows();
@@ -94,7 +108,7 @@ export function setupUpgrades(ctx) {
    if(!admin()||!client)return;
    const saved=await get(table("client_hubs").select("*").eq("client_id",client.client_id).maybeSingle())||{};
    const checks=saved.checklist?.length?saved.checklist:checklist.map(name=>({name,done:false}));
-   showModal(`<h2>${esc(client.company_name||client.full_name)}</h2>
+   showModal(`<h2>Knowledge &amp; onboarding</h2><p class="muted">${esc(client.company_name||client.full_name)}</p>
      <form id="client-hub-form"><div class="two-col">${field("package","Package",client.package_name)}${field("hours","Allocated weekly hours",client.hours_per_week,"number",true)}</div>
      ${field("billing_address","Billing address",client.billing_address)}
      <label><input type="checkbox" name="pinned" ${saved.pinned?"checked":""}> Pin client</label>
@@ -266,10 +280,14 @@ export function setupUpgrades(ctx) {
  async function staff(){
    if(!admin())return;
    $("new-beta-staff").onclick=()=>{
-     showModal(`<h2>Create test staff</h2><form id="new-staff-form">${field("name","Name","","text",true)}${field("email","Fictional @hoa-beta.example email","","email",true)}<button class="primary">Create staff account</button></form>`);
+     showModal(`<h2>Create test staff login</h2><p class="muted">Use a fictional email ending in @hoa-beta.example. A temporary password will be shown after creation.</p><form id="new-staff-form">${field("name","Name","","text",true)}${field("email","Fictional @hoa-beta.example email","","email",true)}<button class="primary">Create staff account</button></form>`);
      bindForm("new-staff-form",async(_form,values)=>{
        const result=await get(supabase.rpc("create_beta_account",{test_email:values.get("email").trim().toLowerCase(),test_name:values.get("name"),test_role:"staff",test_company:""}));
-       showModal(`<h2>Test staff account created</h2><p>${esc(result.email)}</p><p>Temporary password · <code>${esc(result.password)}</code></p><button class="mini" id="finish-staff-creation">Done</button>`);
+       showModal(`<h2>Test staff account created</h2><p>${esc(result.email)}</p><p>Temporary password · <code>${esc(result.password)}</code></p><div class="table-actions"><button class="mini" id="copy-staff-login">Copy test login</button><button class="mini" id="finish-staff-creation">Done</button></div>`);
+       $("copy-staff-login").onclick=guard(async()=>{
+         await navigator.clipboard.writeText(`HOA test portal: ${location.origin}/portal\nEmail: ${result.email}\nTemporary password: ${result.password}`);
+         $("copy-staff-login").textContent="Copied";
+       });
        $("finish-staff-creation").onclick=guard(async()=>{closeModal();await staff();});
      });
    };
