@@ -1,0 +1,329 @@
+import { jsPDF } from "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm";
+
+const leadStatuses=["New engagement","Responded","Active conversation","Follow-up","Call offered","Call booked","Converted","Closed"];
+const hubSections=["Business information","Contact details","Contracts","Pricing","Messaging templates","Tone of voice","Ideal client profiles","Coaching services","Discovery call availability","Time zones","Client rules and restrictions","Important links","Private admin notes","Frequently asked questions"];
+const checklist=["Contract signed","Payment arrangements confirmed","Account access received","Business information collected","Messaging preferences confirmed","Ideal client information collected","Call availability confirmed","Initial tasks established"];
+const brisbaneDate=(date=new Date())=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Australia/Brisbane"}).format(date);
+const inRange=(date,start,end)=>date&&date>=start&&date<=end;
+const reportMetrics=[
+ ["hours","Hours worked"],["tasks","Tasks completed"],["engagements","New engagements"],["responses","Responses received"],
+ ["conversations","Active conversations"],["offers","Discovery calls offered"],["bookings","Discovery calls booked"],["conversions","Conversions"]
+];
+
+export function setupUpgrades(ctx) {
+ const {$,esc,supabase,showModal,closeModal,flash}=ctx;
+ const data=()=>ctx.data();
+ const admin=()=>data().role==="admin";
+ const table=name=>supabase.from(name);
+ const get=async query=>{const {data:rows,error}=await query;if(error)throw error;return rows;};
+ const guard=action=>async(...args)=>{try{await action(...args);}catch(error){flash(error.message||"Unable to complete this action.");}};
+ const activity=action=>get(table("activity_history").insert({action}));
+ const field=(name,label,value="",type="text",required=false)=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${required?"required":""}></label>`;
+ const textarea=(name,label,value="")=>`<label>${label}<textarea name="${name}" rows="3">${esc(value)}</textarea></label>`;
+ const clientOptions=(chosen,rows=data().clients)=>rows.map(c=>`<option value="${c.client_id}" ${chosen===c.client_id?"selected":""}>${esc(c.company_name||c.full_name)}</option>`).join("");
+ const clientSelect=(selected,rows)=>`<label>Client<select name="client_id" required>${clientOptions(selected,rows)}</select></label>`;
+ const label=id=>data().clients.find(c=>c.client_id===id)?.company_name||data().clients.find(c=>c.client_id===id)?.full_name||"Client";
+ const utcCall=date=>date?new Date(date).toLocaleString("sv-SE",{timeZone:"Australia/Brisbane"}).replace(" ","T").slice(0,16):"";
+ const formatCall=date=>date?new Date(date).toLocaleString("en-AU",{timeZone:"Australia/Brisbane"}):"—";
+ const bindForm=(id,action)=>{$(id).onsubmit=guard(async event=>{
+   event.preventDefault();
+   const button=event.submitter;if(button)button.disabled=true;
+   try{await action(event.target,new FormData(event.target));}finally{if(button)button.disabled=false;}
+ });};
+
+ let leadClient="",leadStatus="",leadSearch="",period="week",cachedLeads=[],cachedEvents=[];
+ function leadSummary(leads,events,start,end) {
+   const ids=new Set(leads.map(row=>row.id));
+   const matching=events.filter(event=>ids.has(event.lead_id)&&inRange(brisbaneDate(new Date(event.created_at)),start,end));
+   return leadStatuses.map(status=>new Set(matching.filter(event=>event.status===status).map(event=>event.lead_id)).size);
+ }
+ async function loadLeads(){
+   [cachedLeads,cachedEvents]=await Promise.all([get(table("leads").select("*").order("created_at",{ascending:false})),get(table("lead_events").select("*"))]);
+ }
+ function renderLeadRows(){
+   const filtered=cachedLeads.filter(l=>(!leadClient||l.client_id===leadClient)&&(!leadStatus||l.status===leadStatus)
+     && [l.name,l.instagram,l.notes].some(v=>String(v||"").toLowerCase().includes(leadSearch)));
+   const today=brisbaneDate();
+   const start=period==="month"?today.slice(0,7)+"-01":ctx.weekStart();
+   const clientLeads=cachedLeads.filter(l=>!leadClient||l.client_id===leadClient);
+   const counts=leadSummary(clientLeads,cachedEvents,start,today);
+   const cohort=clientLeads.filter(l=>inRange(brisbaneDate(new Date(l.created_at)),start,today));
+   const rate=statuses=>cohort.length?Math.round(100*cohort.filter(lead=>cachedEvents.some(e=>e.lead_id===lead.id&&statuses.includes(e.status)&&brisbaneDate(new Date(e.created_at))<=today)).length/cohort.length)+"%":"—";
+   $("outreach-metrics").innerHTML=`<div class="panel"><p>${leadStatuses.slice(0,7).map((status,i)=>`${status} <strong>${counts[i]}</strong>`).join(" · ")}</p>
+     <p>Response rate <strong>${rate(leadStatuses.slice(1,7))}</strong> · Booking rate <strong>${rate(["Call booked","Converted"])}</strong> · Conversion rate <strong>${rate(["Converted"])}</strong></p>
+     <p class="muted small">Rates use leads added during the selected period.</p></div>`;
+   $("outreach-list").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Lead</th><th>Client</th><th>Status</th><th>Follow-up</th><th>Discovery call (Brisbane)</th><th></th></tr></thead><tbody>${filtered.map(row=>`<tr><td><strong>${esc(row.name)}</strong><div>${esc(row.instagram)}</div></td><td>${esc(label(row.client_id))}</td><td>${esc(row.status)}</td><td>${esc(row.follow_up||"—")}</td><td>${esc(formatCall(row.discovery_call))}</td><td><button class="mini" data-lead-edit="${row.id}">Edit</button></td></tr>`).join("")||'<tr><td colspan="6">No matching leads.</td></tr>'}</tbody></table></div>`;
+   $("outreach-list").querySelectorAll("[data-lead-edit]").forEach(btn=>btn.onclick=()=>editLead(cachedLeads.find(row=>row.id===btn.dataset.leadEdit)));
+ }
+ async function outreach(){
+   if(!admin())return;
+   await loadLeads();
+   $("outreach-client").innerHTML='<option value="">All clients</option>'+clientOptions(leadClient);
+   $("outreach-client").onchange=event=>{leadClient=event.target.value;renderLeadRows();};
+   $("outreach-status").innerHTML='<option value="">All statuses</option>'+leadStatuses.map(s=>`<option ${s===leadStatus?"selected":""}>${s}</option>`).join("");
+   $("outreach-status").onchange=event=>{leadStatus=event.target.value;renderLeadRows();};
+   $("outreach-search").oninput=event=>{leadSearch=event.target.value.trim().toLowerCase();renderLeadRows();};
+   $("outreach-period").onchange=event=>{period=event.target.value;renderLeadRows();};
+   $("add-lead").onclick=()=>editLead();
+   renderLeadRows();
+ }
+ function editLead(lead={}){
+   if(!admin())return;
+   showModal(`<h2>${lead.id?"Edit lead":"Add lead"}</h2><form id="lead-form">${clientSelect(lead.client_id||leadClient)}
+    ${field("name","Contact name",lead.name,"text",true)}${field("instagram","Instagram username",lead.instagram)}
+    <label>Status<select name="status">${leadStatuses.map(s=>`<option ${s===lead.status?"selected":""}>${s}</option>`).join("")}</select></label>
+    ${field("follow_up","Follow-up date",lead.follow_up,"date")}${field("discovery_call","Discovery call (Brisbane)",utcCall(lead.discovery_call),"datetime-local")}
+    ${textarea("notes","Conversation notes",lead.notes)}<div class="table-actions"><button class="primary">Save lead</button>${lead.id?'<button type="button" class="mini danger" id="delete-lead">Delete</button>':""}</div></form>`);
+   bindForm("lead-form",async (_form,values)=>{
+     const row=Object.fromEntries(values);
+     row.follow_up ||= null;
+     row.discovery_call=row.discovery_call?new Date(row.discovery_call+"+10:00").toISOString():null;
+     await get(lead.id?table("leads").update(row).eq("id",lead.id):table("leads").insert(row));
+     await activity((lead.id?"Updated lead ":"Added lead ")+row.name);
+     closeModal();await outreach();await overview();
+   });
+   if(lead.id)$("delete-lead").onclick=guard(async()=>{
+     if(!confirm("Delete this lead and its status history?"))return;
+     await get(table("leads").delete().eq("id",lead.id));
+     await activity("Deleted lead "+lead.name);
+     closeModal();await outreach();await overview();
+   });
+ }
+
+ async function clientHub(client){
+   if(!admin()||!client)return;
+   const saved=await get(table("client_hubs").select("*").eq("client_id",client.client_id).maybeSingle())||{};
+   const checks=saved.checklist?.length?saved.checklist:checklist.map(name=>({name,done:false}));
+   showModal(`<h2>${esc(client.company_name||client.full_name)}</h2>
+     <form id="client-hub-form"><div class="two-col">${field("package","Package",client.package_name)}${field("hours","Allocated weekly hours",client.hours_per_week,"number",true)}</div>
+     ${field("billing_address","Billing address",client.billing_address)}
+     <label><input type="checkbox" name="pinned" ${saved.pinned?"checked":""}> Pin client</label>
+     <details><summary>Knowledge hub</summary>${hubSections.map((label,i)=>textarea("hub-"+i,label,saved.details?.[label])).join("")}</details>
+     <details open><summary>Onboarding · <strong id="onboarding-percent"></strong></summary><div id="onboarding-checks"></div>
+     <div class="table-actions"><input id="custom-checklist-item" placeholder="New checklist item"><button type="button" class="mini" id="add-checklist-item">Add item</button></div></details>
+     <details><summary>Weekly performance reports</summary><p class="muted small">Automatic delivery is recorded as a preference. Delivery is disabled in beta.</p>
+     <label><input type="checkbox" name="automatic_reports" ${saved.automatic_reports?"checked":""}> Automatic weekly report delivery</label>
+     <button type="button" class="mini" id="hub-performance">Open reports</button></details>
+     <button class="primary">Save client hub</button></form>`);
+   const percent=()=>{$("onboarding-percent").textContent=Math.round(checks.filter(row=>row.done).length/checks.length*100)+"%";};
+   function showChecks(){
+     $("onboarding-checks").innerHTML=checks.map((row,i)=>`<label><input type="checkbox" data-onboard="${i}" ${row.done?"checked":""}> ${esc(row.name)}</label>`).join("");
+     $("onboarding-checks").onchange=event=>{checks[Number(event.target.dataset.onboard)].done=event.target.checked;percent();};
+     percent();
+   }
+   showChecks();
+   $("add-checklist-item").onclick=()=>{const input=$("custom-checklist-item");const value=input.value.trim();if(value){checks.push({name:value,done:false});input.value="";showChecks();}};
+   $("hub-performance").onclick=guard(()=>performance(client.client_id));
+   bindForm("client-hub-form",async (_form,values)=>{
+     const details=Object.fromEntries(hubSections.map((name,i)=>[name,values.get("hub-"+i)]));
+     const hours=Number(values.get("hours"));
+     if(hours<0||hours>168)throw Error("Enter a weekly allocation between 0 and 168 hours.");
+     await get(table("profiles").update({package_name:values.get("package"),hours_per_week:hours,billing_address:values.get("billing_address")}).eq("id",client.id));
+     await get(table("client_hubs").upsert({client_id:client.client_id,details,checklist:checks,pinned:values.has("pinned"),automatic_reports:values.has("automatic_reports")}));
+     await activity("Updated client hub for "+(client.company_name||client.full_name));
+     closeModal();await ctx.reloadClients();await overview();
+   });
+ }
+
+ async function performance(clientId,week=ctx.weekStart()){
+   if(!admin())return;
+   await loadLeads();
+   const end=ctx.weekEnd(week);
+   const [saved,history]=await Promise.all([
+     get(table("performance_reports").select("*").eq("client_id",clientId).eq("week_start",week).maybeSingle()),
+     get(table("performance_reports").select("week_start").eq("client_id",clientId).order("week_start",{ascending:false}))
+   ]);
+   const counts=leadSummary(cachedLeads.filter(row=>row.client_id===clientId),cachedEvents,week,end);
+   const {tasks,timeLogs}=data();
+   const report=saved?.report||{hours:timeLogs.filter(row=>row.client_id===clientId&&inRange(row.work_date,week,end)).reduce((sum,row)=>sum+Number(row.minutes)/60,0).toFixed(2),
+     tasks:tasks.filter(row=>row.client_id===clientId&&row.status==="Completed"&&row.completed_at&&inRange(brisbaneDate(new Date(row.completed_at)),week,end)).length,
+     engagements:counts[0],responses:counts[1],conversations:counts[2],offers:counts[4],bookings:counts[5],conversions:counts[6]};
+   showModal(`<h2>Weekly performance report</h2><p>${esc(label(clientId))}</p><form id="performance-form">
+     ${field("week","Week starting Monday",week,"date",true)}
+     ${history.length?`<label>Saved weeks<select id="saved-performance"><option value="">Select saved week</option>${history.map(row=>`<option>${row.week_start}</option>`).join("")}</select></label>`:""}
+     <div class="two-col">${reportMetrics.map(([key,title])=>field(key,title,report[key],"number",true)).join("")}</div>
+     ${textarea("achievements","Key achievements",report.achievements)}${textarea("notes","Additional notes",report.notes)}
+     <div class="table-actions"><button class="primary" value="save">Save report</button><button class="mini" value="preview">Preview PDF</button><button class="mini" value="download">Download PDF</button></div></form>`);
+   const form=$("performance-form");
+   form.elements.hours.step=".01";
+   form.elements.week.onchange=guard(()=>{const value=form.elements.week.value;if(new Date(value+"T12:00:00Z").getUTCDay()!==1){form.elements.week.value=week;throw Error("Select a Monday.");}return performance(clientId,value);});
+   if($("saved-performance"))$("saved-performance").onchange=guard(event=>event.target.value&&performance(clientId,event.target.value));
+   form.onsubmit=guard(async event=>{
+     event.preventDefault();
+     const values=Object.fromEntries(new FormData(form));
+     if(event.submitter.value==="save"){
+       await get(table("performance_reports").upsert({client_id:clientId,week_start:week,report:values},{onConflict:"client_id,week_start"}));
+       flash("Performance report saved.",true);return;
+     }
+     const pdf=new jsPDF();
+     const logo=new Image();logo.src="/invoice-logo.png";await logo.decode();
+     pdf.addImage(logo,"PNG",16,8,31,31);
+     pdf.setFontSize(20).text("Weekly performance report",16,49);
+     pdf.setFontSize(12).text(label(clientId)+"   "+week+" to "+end,16,58);
+     let y=72;
+     for(const [key,title] of [...reportMetrics,["achievements","Key achievements"],["notes","Additional notes"]]){
+       for(const line of pdf.splitTextToSize(title+"   "+(values[key]||"—"),176)){
+         if(y>278){pdf.addPage();y=22;}
+         pdf.text(line,16,y);y+=7;
+       }
+       y+=3;
+     }
+     if(event.submitter.value==="download")return pdf.save("HOA-performance-"+week+".pdf");
+     form.querySelector("iframe")?.remove();
+     const frame=document.createElement("iframe");frame.className="portal-preview-frame";frame.title="Weekly performance report PDF";
+     const url=URL.createObjectURL(pdf.output("blob"));frame.src=url;form.append(frame);
+     setTimeout(()=>URL.revokeObjectURL(url),60000);
+   });
+ }
+
+ async function overview(){
+   if(!admin())return;
+   const [hubs,history]=await Promise.all([
+     get(table("client_hubs").select("client_id,pinned").eq("pinned",true)),
+     get(table("activity_history").select("*").order("created_at",{ascending:false}).limit(10)),
+     loadLeads()
+   ]);
+   const {invoices,tasks,clients,timeLogs}=data();
+   const today=brisbaneDate();
+   const received=(start)=>invoices.filter(i=>i.status==="Paid"&&i.paid_at&&inRange(brisbaneDate(new Date(i.paid_at)),start,today)).reduce((sum,i)=>sum+Number(i.amount),0);
+   const hours=clients.map(client=>{
+     const logs=timeLogs.filter(log=>log.client_id===client.client_id&&inRange(log.work_date,ctx.weekStart(),today));
+     const total=logs.reduce((sum,row)=>sum+Number(row.minutes),0)/60;
+     const allocated=Number(client.hours_per_week);
+     const percent=allocated?100*total/allocated:0;
+     const advisory=percent>=100?"100% limit reached":percent>=90?"90% alert":percent>=80?"80% alert":"";
+     const unbilled=logs.filter(row=>row.billing==="Unbilled").reduce((sum,row)=>sum+Number(row.minutes),0)/60;
+     const additional=logs.filter(row=>row.billing==="Additional").reduce((sum,row)=>sum+Number(row.minutes),0)/60;
+     return `<div class="upgrade-row"><strong>${esc(label(client.client_id))}</strong><progress value="${Math.min(100,percent)}" max="100"></progress><small>${total.toFixed(2)}h used · ${Math.max(0,allocated-total).toFixed(2)}h remaining · ${Math.max(additional,total-allocated,0).toFixed(2)}h additional · ${unbilled.toFixed(2)}h unbilled${advisory?" · "+advisory:""}</small></div>`;
+   }).join("");
+   const list=(head,rows)=>`<div class="panel"><h3>${head}</h3>${rows.join("")||'<p class="muted">Nothing scheduled.</p>'}</div>`;
+   const line=text=>`<p class="upgrade-activity">${esc(text)}</p>`;
+   const agenda=cachedLeads.filter(row=>!["Converted","Closed"].includes(row.status));
+   $("overview-upgrades").innerHTML=`<div class="panel"><h3>Quick actions</h3><div class="table-actions"><button class="mini" data-quick="task">+ Task</button><button class="mini" data-quick="time">+ Time log</button><button class="mini" data-quick="lead">+ Lead</button><button class="mini" data-quick="invoices">Invoices</button><button class="mini" data-quick="finance">Finance &amp; Tax</button></div>
+     <p>Revenue this week <strong>${ctx.money(received(ctx.weekStart()))}</strong> · Revenue this month <strong>${ctx.money(received(today.slice(0,7)+"-01"))}</strong></p>
+     <h3>Pinned clients</h3><div class="table-actions">${hubs.map(h=>`<button class="mini" data-open-hub="${h.client_id}">${esc(label(h.client_id))}</button>`).join("")||'<p class="muted">Pin a client from their knowledge hub.</p>'}</div></div>
+     <div class="panel"><h3>Weekly client allocations</h3>${hours}</div>
+     <div class="upgrade-grid">
+     ${list("Daily to-do list",tasks.filter(row=>row.status!=="Completed"&&row.due_date&&row.due_date<=today).map(row=>line(row.title+" · "+row.due_date)))}
+     ${list("Follow-up reminders",agenda.filter(row=>row.follow_up).sort((a,b)=>a.follow_up.localeCompare(b.follow_up)).slice(0,8).map(row=>line(row.name+" · "+row.follow_up)))}
+     ${list("Upcoming discovery calls",agenda.filter(row=>row.discovery_call&&new Date(row.discovery_call)>=new Date()).sort((a,b)=>a.discovery_call.localeCompare(b.discovery_call)).slice(0,8).map(row=>line(row.name+" · "+formatCall(row.discovery_call))))}
+     ${list("Activity history",history.map(row=>line(row.action+" · "+formatCall(row.created_at))))}</div>`;
+   $("overview-upgrades").querySelectorAll("[data-quick]").forEach(button=>button.onclick=()=>({
+     task:()=>ctx.quick("task"),time:()=>ctx.quick("time"),lead:()=>editLead(),invoices:()=>ctx.go("invoices"),finance:()=>{location.href="finance-hub.html";}
+   })[button.dataset.quick]());
+   $("overview-upgrades").querySelectorAll("[data-open-hub]").forEach(button=>button.onclick=guard(()=>clientHub(clients.find(c=>c.client_id===button.dataset.openHub))));
+ }
+ function search(){
+   if(!admin())return;
+   showModal('<h2>Search portal</h2><label>Search clients, tasks, files, invoices, leads and notes<input id="portal-search-input" type="search" autocomplete="off"></label><div id="portal-search-results"></div>');
+   const {clients,tasks,files,invoices}=data();
+   const input=$("portal-search-input");
+   const render=guard(async()=>{
+     const term=input.value.trim().toLowerCase();
+     if(!term){$("portal-search-results").textContent="";return;}
+     const [leads,notes,hubs]=await Promise.all([get(table("leads").select("*")),get(table("client_private_notes").select("*")),get(table("client_hubs").select("*"))]);
+     if(!input.isConnected||input.value.trim().toLowerCase()!==term)return;
+     const items=[
+       ...clients.map(row=>[row.full_name+" · "+row.company_name,"Client",row.email,()=>clientHub(row)]),
+       ...tasks.map(row=>[row.title,"Task",row.description,()=>ctx.quick("task",row.id)]),
+       ...files.map(row=>[row.name,"File","",()=>ctx.quick("file",row.id)]),
+       ...invoices.map(row=>[row.invoice_number,"Invoice",row.description,()=>ctx.quick("invoice",row.id)]),
+       ...leads.map(row=>[row.name,"Lead",(row.instagram||"")+" "+(row.notes||""),()=>editLead(row)]),
+       ...notes.map(row=>[label(row.client_id),"Private note",row.notes,()=>{closeModal();ctx.go("notes");}]),
+       ...hubs.map(row=>[label(row.client_id),"Knowledge hub",Object.values(row.details).join(" "),()=>clientHub(clients.find(c=>c.client_id===row.client_id))])
+     ].filter(row=>row.slice(0,3).join(" ").toLowerCase().includes(term)).slice(0,30);
+     $("portal-search-results").innerHTML=items.map(([title,type],index)=>`<p><button class="text-btn" data-search-result="${index}">${esc(title)}</button> <small>${type}</small></p>`).join("")||"<p>No matching records.</p>";
+     $("portal-search-results").querySelectorAll("[data-search-result]").forEach(button=>button.onclick=guard(items[Number(button.dataset.searchResult)][3]));
+   });
+   let timer;
+   input.oninput=()=>{clearTimeout(timer);timer=setTimeout(render,250);};
+   input.focus();
+ }
+ async function descriptions(){
+   if(!admin())return;
+   const rows=await get(table("saved_time_descriptions").select("*").order("description"));
+   showModal(`<h2>Saved time descriptions</h2><form id="description-form">${field("description","Description","","text",true)}<button class="primary">Add description</button></form><div id="saved-description-rows">${rows.map(row=>`<div class="upgrade-row"><span>${esc(row.description)}</span><div class="table-actions"><button class="mini" data-edit-template="${row.id}">Edit</button><button class="mini danger" data-delete-template="${row.id}">Delete</button></div></div>`).join("")}</div>`);
+   bindForm("description-form",async (_form,values)=>{const description=values.get("description").trim();if(!description)return;await get(table("saved_time_descriptions").insert({description}));await descriptions();});
+   $("saved-description-rows").querySelectorAll("[data-edit-template]").forEach(button=>button.onclick=guard(async()=>{
+     const row=rows.find(item=>item.id===button.dataset.editTemplate);
+     const description=prompt("Edit saved description",row.description)?.trim();
+     if(description){await get(table("saved_time_descriptions").update({description}).eq("id",row.id));await descriptions();}
+   }));
+   $("saved-description-rows").querySelectorAll("[data-delete-template]").forEach(button=>button.onclick=guard(async()=>{
+     if(confirm("Delete this saved description?")){await get(table("saved_time_descriptions").delete().eq("id",button.dataset.deleteTemplate));await descriptions();}
+   }));
+ }
+ async function wireDescriptions(form){
+   if(!admin()||!form)return;
+   const rows=await get(table("saved_time_descriptions").select("*").order("description"));
+   if(!form.isConnected||!rows.length)return;
+   const picker=document.createElement("select");
+   picker.setAttribute("aria-label","Saved time description");
+   picker.innerHTML='<option value="">Use saved description</option>'+rows.map((row,i)=>`<option value="${i}">${esc(row.description)}</option>`).join("");
+   picker.onchange=()=>{if(picker.value!=="")$("t-desc").value=rows[Number(picker.value)].description;};
+   $("t-desc").before(picker);
+ }
+ async function staff(){
+   if(!admin())return;
+   $("new-beta-staff").onclick=()=>{
+     showModal(`<h2>Create test staff</h2><form id="new-staff-form">${field("name","Name","","text",true)}${field("email","Fictional @hoa-beta.example email","","email",true)}<button class="primary">Create staff account</button></form>`);
+     bindForm("new-staff-form",async(_form,values)=>{
+       const result=await get(supabase.rpc("create_beta_account",{test_email:values.get("email").trim().toLowerCase(),test_name:values.get("name"),test_role:"staff",test_company:""}));
+       showModal(`<h2>Test staff account created</h2><p>${esc(result.email)}</p><p>Temporary password · <code>${esc(result.password)}</code></p><button class="mini" id="finish-staff-creation">Done</button>`);
+       $("finish-staff-creation").onclick=guard(async()=>{closeModal();await staff();});
+     });
+   };
+   const [members,allocations]=await Promise.all([
+     get(table("profiles").select("*").eq("role","staff").order("full_name")),get(table("staff_allocations").select("*"))
+   ]);
+   const {tasks,timeLogs}=data();
+   $("staff-list").innerHTML=members.map(person=>{
+     const assigned=tasks.filter(t=>t.assigned_to===person.id);
+     const time=timeLogs.filter(t=>t.created_by===person.id&&t.work_date>=ctx.weekStart()).reduce((sum,t)=>sum+Number(t.minutes),0)/60;
+     return `<div class="panel"><h3>${esc(person.full_name)} <small>${esc(person.status)}</small></h3><p>${esc(person.email)} · Staff</p><p>${esc(allocations.filter(a=>a.staff_id===person.id).map(a=>label(a.client_id)).join(", ")||"No client allocations")}</p><p>${assigned.filter(t=>t.status!=="Completed").length} open tasks · ${assigned.filter(t=>t.status==="Completed").length} completed · ${time.toFixed(2)}h this week</p><button class="mini" data-staff-edit="${person.id}">Manage staff</button></div>`;
+   }).join("")||'<p class="muted">No staff accounts yet.</p>';
+   $("staff-list").querySelectorAll("[data-staff-edit]").forEach(button=>button.onclick=()=>{
+     const person=members.find(row=>row.id===button.dataset.staffEdit);
+     const selected=new Set(allocations.filter(row=>row.staff_id===person.id).map(row=>row.client_id));
+     showModal(`<h2>${esc(person.full_name)}</h2><form id="staff-form">
+       <label>Status<select name="status"><option>Active</option><option ${person.status!=="Active"?"selected":""}>Paused</option></select></label><h3>Client allocations</h3>
+       ${data().clients.map(c=>`<label><input type="checkbox" name="client" value="${c.client_id}" ${selected.has(c.client_id)?"checked":""}> ${esc(label(c.client_id))}</label>`).join("")}
+       <h3>Assigned tasks</h3>${tasks.map(t=>`<label><input type="checkbox" name="task" data-task-client="${t.client_id}" value="${t.id}" ${t.assigned_to===person.id?"checked":""} ${t.assigned_to&&t.assigned_to!==person.id?"disabled":""}> ${esc(t.title)}</label>`).join("")}
+       <button class="primary">Save staff access</button></form>`);
+     bindForm("staff-form",async(form,values)=>{
+       const clients=values.getAll("client");
+       const selectedTasks=Array.from(form.querySelectorAll('[name=task]:checked:not(:disabled)'));
+       if(selectedTasks.some(t=>!clients.includes(t.dataset.taskClient)))throw Error("Allocate the staff member to each selected task’s client first.");
+       await get(supabase.rpc("set_beta_staff_access",{person:person.id,new_status:values.get("status"),clients,assigned_tasks:selectedTasks.map(t=>t.value)}));
+       await activity("Updated staff access for "+person.full_name);
+       closeModal();await ctx.reloadTasks();await staff();
+     });
+   });
+ }
+ async function staffWorkspace(){
+   const {me,tasks,timeLogs}=data();
+   const assignments=await get(table("staff_allocations").select("client_id").eq("staff_id",me.id));
+   const clients=await get(supabase.rpc("staff_client_labels"));
+   const allowed=clients.filter(c=>assignments.some(a=>a.client_id===c.client_id));
+   $("staff-workspace-content").innerHTML=`<div class="panel"><h3>Assigned tasks</h3>${tasks.map(t=>`<p><strong>${esc(t.title)}</strong> · ${esc(t.status)} · ${esc(t.due_date||"No due date")}</p>`).join("")||"<p>No assigned tasks.</p>"}</div>
+     <div class="panel"><h3>My time logs</h3>${timeLogs.map(t=>`<p>${esc(t.work_date)} · ${esc(t.description)} · ${Number(t.minutes)} min</p>`).join("")||"<p>No time logs.</p>"}</div>`;
+   $("staff-log").disabled=!allowed.length;
+   $("staff-log").onclick=()=>{
+     showModal(`<h2>Add staff time log</h2><form id="staff-log-form">${clientSelect("",allowed)}${field("work_date","Date",brisbaneDate(),"date",true)}
+       ${field("description","Description","","text",true)}${field("start_time","Start","","time",true)}${field("end_time","End","","time",true)}<button class="primary">Save time log</button></form>`);
+     bindForm("staff-log-form",async(_form,values)=>{
+       const row=Object.fromEntries(values);
+       const mins=time=>{const [h,m]=time.split(":").map(Number);return h*60+m;};
+       const minutes=(1440+mins(row.end_time)-mins(row.start_time))%1440;
+       if(!minutes)throw Error("Enter different start and end times.");
+       await get(table("time_logs").insert({...row,minutes,created_by:me.id}));
+       closeModal();await ctx.reloadTime();await staffWorkspace();
+     });
+   };
+ }
+
+ $("portal-global-search").onclick=search;
+ $("manage-time-descriptions").onclick=guard(descriptions);
+ return {outreach:guard(outreach),overview:guard(overview),clientHub:guard(clientHub),staff:guard(staff),
+   staffWorkspace:guard(staffWorkspace),wireDescriptions:guard(wireDescriptions)};
+}
