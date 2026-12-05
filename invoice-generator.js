@@ -194,11 +194,30 @@ export function setupInvoiceGenerator(context) {
     };
   }
   async function publish(invoice) {
-    if(!confirm("Publish this invoice to the selected fictional client and record a simulated email?")) return;
-    const {error}=await supabase.rpc("publish_beta_invoice",{wanted:invoice.id});
-    if(error)return flash(error.message);
-    await context.reload();
-    flash("Published to the test client. Email recorded as simulated.",true);
+    const testMode=context.beta;
+    if(!confirm(testMode?"Publish this test invoice and record a simulated email?":"Publish this invoice and email it to the selected client?"))return;
+    if(testMode){
+      const {error}=await supabase.rpc("publish_beta_invoice",{wanted:invoice.id});
+      if(error)return flash(error.message);
+      await context.reload();flash("Published to the test client. Email recorded as simulated.",true);
+      return;
+    }
+    try{
+      const pdf=await buildInvoicePdf(invoice,await brand());
+      const path=`${invoice.client_id}/invoices/${crypto.randomUUID()}.pdf`;
+      const bucket=supabase.storage.from("client-files");
+      const upload=await bucket.upload(path,pdf.output("blob"),{contentType:"application/pdf",upsert:false});
+      if(upload.error)throw upload.error;
+      const published=await supabase.rpc("publish_hoa_invoice",{wanted:invoice.id,attachment:path});
+      if(published.error){
+        // Confirm the path is unreferenced before removing it, including after an ambiguous API failure.
+        const check=await supabase.from("invoices").select("pdf_path").eq("id",invoice.id).maybeSingle();
+        if(!check.error&&check.data?.pdf_path!==path)await bucket.remove([path]);
+        throw published.error;
+      }
+      await context.reload();
+      await context.notifyPublished(invoice.id);
+    }catch(error){flash(error.message||"Unable to publish invoice");}
   }
   return {edit,pdf,publish};
 }

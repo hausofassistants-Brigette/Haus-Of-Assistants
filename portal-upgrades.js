@@ -322,13 +322,24 @@ export function setupUpgrades(ctx) {
  }
  async function staff(){
    if(!admin())return;
+   const testMode=window.HOA_CONFIG?.BETA===true;
+   $("new-beta-staff").textContent=testMode?"+ Create test staff":"+ Create staff";
    $("new-beta-staff").onclick=()=>{
-     showModal(`<h2>Create test staff login</h2><p class="muted">Use a fictional email ending in @hoa-beta.example. A temporary password will be shown after creation.</p><form id="new-staff-form">${field("name","Name","","text",true)}${field("email","Fictional @hoa-beta.example email","","email",true)}<button class="primary">Create staff account</button></form>`);
+     showModal(`<h2>Create ${testMode?"test ":""}staff login</h2><p class="muted">${testMode?"Use a fictional email ending in @hoa-beta.example. ":""}A temporary password will be shown after creation.</p><form id="new-staff-form">${field("name","Name","","text",true)}${field("email",testMode?"Fictional @hoa-beta.example email":"Staff email","","email",true)}<button class="primary">Create staff account</button></form>`);
      bindForm("new-staff-form",async(_form,values)=>{
-       const result=await get(supabase.rpc("create_beta_account",{test_email:values.get("email").trim().toLowerCase(),test_name:values.get("name"),test_role:"staff",test_company:""}));
-       showModal(`<h2>Test staff account created</h2><p>${esc(result.email)}</p><p>Temporary password · <code>${esc(result.password)}</code></p><div class="table-actions"><button class="mini" id="copy-staff-login">Copy test login</button><button class="mini" id="finish-staff-creation">Done</button></div>`);
+       const email=values.get("email").trim().toLowerCase(),name=values.get("name").trim();
+       let result;
+       if(testMode)result=await get(supabase.rpc("create_beta_account",{test_email:email,test_name:name,test_role:"staff",test_company:""}));
+       else{
+         const {data}=await supabase.auth.getSession();
+         if(!data.session)throw Error("Please sign in again.");
+         const response=await fetch("/api/create-staff",{method:"POST",headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json"},body:JSON.stringify({email,name})});
+         result=await response.json();
+         if(!response.ok)throw Error(result.error||"Unable to create staff account.");
+       }
+       showModal(`<h2>${testMode?"Test staff":"Staff"} account created</h2><p>${esc(result.email)}</p><p>Temporary password · <code>${esc(result.password)}</code></p><div class="table-actions"><button class="mini" id="copy-staff-login">Copy test login</button><button class="mini" id="finish-staff-creation">Done</button></div>`);
        $("copy-staff-login").onclick=guard(async()=>{
-         await navigator.clipboard.writeText(`HOA test portal: ${location.origin}/portal\nEmail: ${result.email}\nTemporary password: ${result.password}`);
+         await navigator.clipboard.writeText(`HOA portal: ${location.origin}/portal\nEmail: ${result.email}\nTemporary password: ${result.password}`);
          $("copy-staff-login").textContent="Copied";
        });
        $("finish-staff-creation").onclick=guard(async()=>{closeModal();await staff();});
@@ -537,5 +548,5 @@ export function setupUpgrades(ctx) {
  $("portal-global-search").onclick=search;
 
  return {outreach:guard(outreach),overview:guard(overview),clientHub:guard(clientHub),knowledgePage:guard(knowledgePage),staff:guard(staff),
-   staffWorkspace:guard(staffWorkspace),directChat:guard(directChat),descriptions:guard(descriptions),wireDescriptions:guard(wireDescriptions)};
+   staffWorkspace:guard(staffWorkspace),directChat:guard(directChat),stopDirectChat:()=>clearInterval(chatTimer),descriptions:guard(descriptions),wireDescriptions:guard(wireDescriptions)};
 }
