@@ -49,7 +49,7 @@ export function setupUpgrades(ctx) {
    const counts=leadSummary(clientLeads,cachedEvents,start,today);
    const cohort=clientLeads.filter(l=>inRange(brisbaneDate(new Date(l.created_at)),start,today));
    const rate=statuses=>cohort.length?Math.round(100*cohort.filter(lead=>cachedEvents.some(e=>e.lead_id===lead.id&&statuses.includes(e.status)&&brisbaneDate(new Date(e.created_at))<=today)).length/cohort.length)+"%":"—";
-   $("outreach-metrics").innerHTML=`<div class="panel"><div class="outreach-metrics-grid">${leadStatuses.slice(0,7).map((status,i)=>`<div><strong>${counts[i]}</strong><span>${status}</span></div>`).join("")}</div>
+   $("outreach-metrics").innerHTML=`<div class="panel"><div class="outreach-metrics-grid">${leadStatuses.slice(0,7).map((status,i)=>`<div data-stage="${i}"><strong>${counts[i]}</strong><span>${status}</span></div>`).join("")}</div>
      <p>Response rate <strong>${rate(leadStatuses.slice(1,7))}</strong> · Booking rate <strong>${rate(["Call booked","Converted"])}</strong> · Conversion rate <strong>${rate(["Converted"])}</strong></p>
      <p class="muted small">Rates use leads added during the selected period.</p></div>`;
    $("outreach-list").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Lead</th><th>Client</th><th>Status</th><th>Follow-up</th><th>Discovery call (Brisbane)</th><th></th></tr></thead><tbody>${filtered.map(row=>`<tr><td><strong>${esc(row.name)}</strong><div>${esc(row.instagram)}</div></td><td>${esc(label(row.client_id))}</td><td>${esc(row.status)}</td><td>${esc(row.follow_up||"—")}</td><td>${esc(formatCall(row.discovery_call))}</td><td><button class="mini" data-lead-edit="${row.id}">Edit</button></td></tr>`).join("")||'<tr><td colspan="6">No matching leads.</td></tr>'}</tbody></table></div>`;
@@ -57,7 +57,7 @@ export function setupUpgrades(ctx) {
      const groups=leadStatus?[leadStatus]:leadStatuses.filter(status=>status!=="Closed"||filtered.some(row=>row.status==="Closed"));
      $("outreach-list").innerHTML=`<div class="outreach-board" aria-label="Leads by stage">${groups.map(status=>{
        const rows=filtered.filter(row=>row.status===status);
-       return `<section class="outreach-lane"><h3>${status} <span>${rows.length}</span></h3>${rows.map(row=>`<article class="outreach-lead">
+       return `<section class="outreach-lane" data-stage="${leadStatuses.indexOf(status)}"><h3>${status} <span>${rows.length}</span></h3>${rows.map(row=>`<article class="outreach-lead">
          <button type="button" class="text-btn" data-lead-edit="${row.id}">${esc(row.name)}</button>
          <small>${esc([row.instagram,label(row.client_id)].filter(Boolean).join(" · "))}</small>
          ${row.follow_up?`<p>Follow-up · ${esc(row.follow_up)}</p>`:""}
@@ -118,9 +118,9 @@ export function setupUpgrades(ctx) {
      if(picker.value!==client.client_id)return;
      const details=Object.entries(shared?.details||{}).filter(([,value])=>value);
      const items=shared?.checklist?.length?shared.checklist:checklist.map(name=>({name,done:false}));
-     content.innerHTML=`<div class="two-col knowledge-columns"><section class="panel"><h3>Knowledge hub</h3>
+     content.innerHTML=`<div class="two-col knowledge-columns"><section class="panel knowledge-reference"><h3>Knowledge hub</h3>
        ${details.map(([key,value])=>`<div class="upgrade-row"><strong>${esc(key)}</strong><p class="shared-note">${esc(value)}</p></div>`).join("")||'<p class="muted">No shared details yet.</p>'}</section>
-       <section class="panel"><h3>Onboarding</h3>${items.map(item=>`<div class="knowledge-check-row"><span>${esc(item.name)}</span><small class="badge ${item.done?"active":""}">${item.done?"Complete":"To do"}</small></div>`).join("")}</section></div>`;
+       <section class="panel knowledge-onboarding"><h3>Onboarding</h3><progress class="knowledge-progress" aria-label="Onboarding progress" value="${items.filter(item=>item.done).length}" max="${items.length}"></progress>${items.map(item=>`<div class="knowledge-check-row"><span>${esc(item.name)}</span><small class="badge ${item.done?"active":""}">${item.done?"Complete":"To do"}</small></div>`).join("")}</section></div>`;
    });
    picker.onchange=load;
    await load();
@@ -134,16 +134,16 @@ export function setupUpgrades(ctx) {
      <form id="client-hub-form"><div class="two-col">${field("package","Package",client.package_name)}${field("hours","Allocated weekly hours",client.hours_per_week,"number",true)}</div>
      ${field("billing_address","Billing address",client.billing_address)}
      <label><input type="checkbox" name="pinned" ${saved.pinned?"checked":""}> Pin client</label>
-     <details><summary>Knowledge hub</summary>${hubSections.map((label,i)=>textarea("hub-"+i,label,saved.details?.[label])).join("")}</details>
-     <details open><summary>Onboarding · <strong id="onboarding-percent"></strong></summary><div id="onboarding-checks"></div>
+     <details class="knowledge-block knowledge-reference"><summary>Knowledge hub</summary>${hubSections.map((label,i)=>textarea("hub-"+i,label,saved.details?.[label])).join("")}</details>
+     <details class="knowledge-block knowledge-onboarding" open><summary>Onboarding · <strong id="onboarding-percent"></strong></summary><progress class="knowledge-progress" id="onboarding-progress" max="100" value="0" aria-label="Onboarding progress"></progress><div id="onboarding-checks"></div>
      <div class="table-actions"><input id="custom-checklist-item" placeholder="New checklist item"><button type="button" class="mini" id="add-checklist-item">Add item</button></div></details>
-     <details><summary>Weekly performance reports</summary><p class="muted small">Automatic delivery is recorded as a preference. Delivery is disabled in beta.</p>
+     <details class="knowledge-block knowledge-reports"><summary>Weekly performance reports</summary><p class="muted small">Automatic delivery is recorded as a preference. Delivery is disabled in beta.</p>
      <label><input type="checkbox" name="automatic_reports" ${saved.automatic_reports?"checked":""}> Automatic weekly report delivery</label>
      <button type="button" class="mini" id="hub-performance">Open reports</button></details>
      <button class="primary">Save client hub</button></form>`;
    if(inline){if($("knowledge-client").value!==client.client_id)return;$("knowledge-content").innerHTML=`<div class="panel form-panel">${markup}</div>`;}
    else showModal("<h2>Knowledge &amp; onboarding</h2>"+markup);
-   const percent=()=>{$("onboarding-percent").textContent=Math.round(checks.filter(row=>row.done).length/checks.length*100)+"%";};
+   const percent=()=>{const complete=Math.round(checks.filter(row=>row.done).length/checks.length*100);$("onboarding-percent").textContent=complete+"%";$("onboarding-progress").value=complete;};
    function showChecks(){
      $("onboarding-checks").innerHTML=checks.map((row,i)=>`<label><input type="checkbox" data-onboard="${i}" ${row.done?"checked":""}> ${esc(row.name)}</label>`).join("");
      $("onboarding-checks").onchange=event=>{checks[Number(event.target.dataset.onboard)].done=event.target.checked;percent();};
