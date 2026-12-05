@@ -372,9 +372,8 @@ export function setupUpgrades(ctx) {
  async function openStaffClient(client){
    if(!client||data().role!=="staff")return;
    const cid=client.client_id;
-   const [files,messages,leads,reports,hubs]=await Promise.all([
+   const [files,leads,reports,hubs]=await Promise.all([
      get(table("files").select("id,name,path,created_at").eq("client_id",cid).order("created_at",{ascending:false})),
-     get(table("messages").select("body,created_at").eq("client_id",cid).order("created_at",{ascending:false})),
      get(table("leads").select("name,instagram,status,follow_up,discovery_call,notes").eq("client_id",cid)),
      get(table("performance_reports").select("week_start,report").eq("client_id",cid).order("week_start",{ascending:false})),
      get(supabase.rpc("staff_client_knowledge",{wanted:cid}))
@@ -386,14 +385,37 @@ export function setupUpgrades(ctx) {
    const section=(title,rows,empty)=>`<details class="upgrade-row"><summary>${title}</summary>${rows.join("")||`<p class="muted">${empty}</p>`}</details>`;
    const textBlock=value=>`<p style="white-space:pre-wrap">${esc(value)}</p>`;
    showModal(`<h2>${esc(client.company_name||client.full_name)}</h2>
+     <div class="table-actions"><button class="mini" type="button" id="staff-client-chat">Open chat</button>
+     <button class="mini" type="button" id="staff-client-password">Request password access</button></div>
+     <label>Upload files<input id="staff-file-upload" type="file" multiple></label>
      ${section("Files",files.map(file=>`<div class="upgrade-row"><strong>${esc(file.name)}</strong><button class="mini" type="button" data-staff-file="${esc(file.id)}">Download</button></div>`),"No client files yet.")}
      ${section("Knowledge hub",Object.entries(hub?.details||{}).filter(([,value])=>value).map(([key,value])=>`<div><strong>${esc(key)}</strong>${textBlock(value)}</div>`),"No shared knowledge entries yet.")}
      ${section("Onboarding",(hub?.checklist||[]).map(item=>`<p>${item.done?"Complete":"To do"} · ${esc(item.name)}</p>`),"No onboarding entries yet.")}
-     ${section("Messages",messages.map(message=>`<div><small>${esc(formatCall(message.created_at))}</small>${textBlock(message.body)}</div>`),"No messages yet.")}
+
      ${section("Outreach",leads.map(lead=>`<div class="upgrade-row"><strong>${esc(lead.name)} ${esc(lead.instagram)}</strong><small>${esc(lead.status)}${lead.follow_up?" · Follow-up "+esc(lead.follow_up):""}${lead.discovery_call?" · Call "+esc(formatCall(lead.discovery_call)):""}</small>${lead.notes?textBlock(lead.notes):""}</div>`),"No outreach leads yet.")}
      ${section("Time tracking",clientLogs.map(log=>`<p>${esc(log.work_date)} · ${esc(log.description)} · ${Number(log.minutes)} min</p>`),"No time logs yet.")}
      ${section("Weekly time reports",weeklyReports.map(report=>`<div class="upgrade-row"><span>${esc(report.week_start)} to ${esc(report.week_end)}</span><button class="mini" type="button" data-staff-report="${esc(report.id)}">Download PDF</button></div>`),"No time reports yet.")}
      ${section("Performance reports",reports.map(row=>`<details><summary>Week of ${esc(row.week_start)}</summary>${reportMetrics.map(([key,title])=>`<p>${title} · ${esc(row.report?.[key]??"—")}</p>`).join("")}${textBlock(row.report?.achievements||"")}${textBlock(row.report?.notes||"")}</details>`),"No performance reports yet.")}`);
+   $("staff-client-chat").onclick=()=>{closeModal();ctx.go("chat");};
+   $("staff-client-password").onclick=()=>requestPassword([client],cid);
+   $("staff-file-upload").onchange=guard(async event=>{
+     const input=event.target;
+     const selected=[...input.files];
+     const storage=supabase.storage.from("client-files");
+     input.disabled=true;
+     try{
+       for(const file of selected){
+         const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+         const path=`${cid}/files/${crypto.randomUUID()}-${safeName}`;
+         const type=file.type||"application/octet-stream";
+         await get(storage.upload(path,file,{contentType:type,upsert:false}));
+         const result=await table("files").insert({client_id:cid,name:file.name,path,content_type:type,size_bytes:file.size,uploaded_by:data().me.id});
+         if(result.error){await storage.remove([path]);throw result.error;}
+       }
+       if(input.isConnected)await openStaffClient(client);
+       flash("Files uploaded.",true);
+     }finally{if(input.isConnected){input.value="";input.disabled=false;}}
+   });
    $("modal-body").querySelectorAll("[data-staff-file]").forEach(button=>button.onclick=guard(async()=>{
      const file=files.find(row=>row.id===button.dataset.staffFile);
      const storage=await get(supabase.storage.from("client-files").createSignedUrl(file.path,60,{download:file.name}));
@@ -402,8 +424,92 @@ export function setupUpgrades(ctx) {
    $("modal-body").querySelectorAll("[data-staff-report]").forEach(button=>button.onclick=()=>ctx.downloadTimeReport(button.dataset.staffReport));
  }
 
+ let chatContact="",chatTimer;
+ async function directChat(){
+   clearInterval(chatTimer);
+   const {me}=data();
+   const contacts=await get(supabase.rpc("beta_chat_contacts"));
+   if(data().currentSection!=="chat")return;
+   let open=contacts.find(contact=>contact.id===chatContact)||contacts[0];
+   $("chat-content").innerHTML=`<div class="panel"><div class="filters" id="direct-chat-contacts"></div><div id="direct-chat-thread" aria-live="polite"></div>
+     <form id="direct-chat-form"><label>Message<textarea name="body" rows="3" maxlength="4000" required></textarea></label><button class="primary">Send message</button></form></div>`;
+   const contactsElement=$("direct-chat-contacts"),thread=$("direct-chat-thread"),form=$("direct-chat-form");
+   async function loadThread(){
+     if(data().currentSection!=="chat"||!thread.isConnected){clearInterval(chatTimer);return;}
+     if(!open){thread.textContent="No available chat contacts.";form.hidden=true;return;}
+     const target=open;
+     const rows=await get(table("beta_direct_messages").select("sender_id,recipient_id,body,created_at")
+       .or(`and(sender_id.eq.${me.id},recipient_id.eq.${target.id}),and(sender_id.eq.${target.id},recipient_id.eq.${me.id})`)
+       .order("created_at",{ascending:false}).limit(100));
+     if(open!==target||!thread.isConnected||data().currentSection!=="chat")return;
+     const markup=rows.reverse().map(row=>`<div class="upgrade-row"><strong>${row.sender_id===me.id?"You":esc(target.full_name)}</strong><small>${esc(formatCall(row.created_at))}</small><div class="email-body">${esc(row.body)}</div></div>`).join("")||"<p>No messages yet.</p>";
+     if(thread.dataset.messageMarkup!==markup){thread.innerHTML=markup;thread.dataset.messageMarkup=markup;}
+     form.hidden=false;
+   }
+   function renderContacts(){
+     const term=$("chat-search").value.trim().toLowerCase();
+     contactsElement.innerHTML=contacts.filter(contact=>[contact.full_name,contact.company_name,contact.role].join(" ").toLowerCase().includes(term))
+       .map(contact=>`<button type="button" class="${open?.id===contact.id?"primary":"mini"}" data-chat-contact="${esc(contact.id)}">${esc(contact.full_name)} · ${esc(contact.role)}</button>`).join("")||"<p>No matching contacts.</p>";
+     contactsElement.querySelectorAll("[data-chat-contact]").forEach(button=>button.onclick=guard(async()=>{
+       open=contacts.find(contact=>contact.id===button.dataset.chatContact);
+       chatContact=open.id;form.reset();renderContacts();await loadThread();
+     }));
+   }
+   $("chat-search").oninput=renderContacts;
+   bindForm("direct-chat-form",async(form,values)=>{
+     const body=values.get("body").trim();
+     if(!open||!body)return;
+     await get(table("beta_direct_messages").insert({sender_id:me.id,recipient_id:open.id,body}));
+     form.reset();
+     await loadThread();
+   });
+   renderContacts();await loadThread();
+   if(thread.isConnected&&data().currentSection==="chat")chatTimer=setInterval(guard(loadThread),6000);
+ }
+
+ function requestPassword(clients,clientId){
+   showModal(`<h2>Request password access</h2><p>Brigette or another admin reviews each request. Enter the service name and why access is needed.</p>
+     <form id="password-request-form">${clientSelect(clientId,clients)}${field("service","Account or service","","text",true)}
+     ${textarea("reason","Reason for requesting access")}<button class="primary">Send approval request</button></form>`);
+   const form=$("password-request-form");
+   form.elements.service.maxLength=120;form.elements.reason.maxLength=800;form.elements.reason.required=true;
+   bindForm("password-request-form",async(_form,values)=>{
+     const row=Object.fromEntries(values);
+     row.service=row.service.trim();row.reason=row.reason.trim();
+     await get(table("beta_password_requests").insert(row));
+     closeModal();flash("Password request submitted for approval.",true);
+     if(data().currentSection==="password-requests")await passwordRequests();
+   });
+ }
+
+ async function passwordRequests(){
+   const {role}=data();
+   if(!["staff","admin"].includes(role))return;
+   const [rows,staffClients,people]=await Promise.all([
+     get(table("beta_password_requests").select("*").order("created_at",{ascending:false})),
+     role==="staff"?get(supabase.rpc("staff_client_labels")):Promise.resolve(data().clients),
+     role==="admin"?get(table("profiles").select("id,full_name").eq("role","staff")):Promise.resolve([])
+   ]);
+   const button=$("request-password");
+   button.hidden=role!=="staff"||!staffClients.length;
+   button.onclick=()=>requestPassword(staffClients,"");
+   const wrap=$("password-requests-content");
+   wrap.innerHTML=rows.map(row=>{
+     const company=staffClients.find(client=>client.client_id===row.client_id);
+     const requester=people.find(person=>person.id===row.requested_by);
+     return `<article class="panel upgrade-row"><h3>${esc(row.service)}</h3>
+       <p>${esc(company?.company_name||company?.full_name||"Client")}${requester?" · "+esc(requester.full_name):""}</p>
+       <p>${esc(row.reason)}</p><strong>${esc(row.status)}</strong>
+       ${role==="admin"&&row.status==="Pending"?`<div class="table-actions"><button class="primary" data-request-id="${row.id}" data-decision="Approved">Approve</button><button class="mini" data-request-id="${row.id}" data-decision="Declined">Decline</button></div>`:""}</article>`;
+   }).join("")||'<div class="panel">No password requests yet.</div>';
+   wrap.querySelectorAll("[data-decision]").forEach(control=>control.onclick=guard(async()=>{
+     await get(table("beta_password_requests").update({status:control.dataset.decision}).eq("id",control.dataset.requestId).eq("status","Pending").select("id").single());
+     await passwordRequests();
+   }));
+ }
+
  $("portal-global-search").onclick=search;
  $("manage-time-descriptions").onclick=guard(descriptions);
  return {outreach:guard(outreach),overview:guard(overview),clientHub:guard(clientHub),staff:guard(staff),
-   staffWorkspace:guard(staffWorkspace),wireDescriptions:guard(wireDescriptions)};
+   staffWorkspace:guard(staffWorkspace),directChat:guard(directChat),passwordRequests:guard(passwordRequests),wireDescriptions:guard(wireDescriptions)};
 }
