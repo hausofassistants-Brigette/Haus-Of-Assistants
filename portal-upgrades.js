@@ -104,11 +104,33 @@ export function setupUpgrades(ctx) {
    });
  }
 
- async function clientHub(client){
+ async function knowledgePage(){
+   const role=data().role;
+   if(!["admin","staff"].includes(role))return;
+   const available=role==="admin"?data().clients:await get(supabase.rpc("staff_client_labels"));
+   const picker=$("knowledge-client"),content=$("knowledge-content"),previous=picker.value;
+   picker.innerHTML=clientOptions(previous,available);
+   if(!available.length){content.innerHTML='<div class="panel">No clients available.</div>';return;}
+   const load=guard(async()=>{
+     const client=available.find(row=>row.client_id===picker.value)||available[0];
+     if(role==="admin")return clientHub(client,true);
+     const [shared]=await get(supabase.rpc("staff_client_knowledge",{wanted:client.client_id}));
+     if(picker.value!==client.client_id)return;
+     const details=Object.entries(shared?.details||{}).filter(([,value])=>value);
+     const items=shared?.checklist?.length?shared.checklist:checklist.map(name=>({name,done:false}));
+     content.innerHTML=`<div class="two-col"><section class="panel"><h3>Knowledge hub</h3>
+       ${details.map(([key,value])=>`<div class="upgrade-row"><strong>${esc(key)}</strong><p class="shared-note">${esc(value)}</p></div>`).join("")||'<p class="muted">No shared details yet.</p>'}</section>
+       <section class="panel"><h3>Onboarding</h3>${items.map(item=>`<div class="upgrade-row">${esc(item.name)} <small>${item.done?"Complete":"To do"}</small></div>`).join("")}</section></div>`;
+   });
+   picker.onchange=load;
+   await load();
+ }
+
+ async function clientHub(client,inline=false){
    if(!admin()||!client)return;
    const saved=await get(table("client_hubs").select("*").eq("client_id",client.client_id).maybeSingle())||{};
    const checks=saved.checklist?.length?saved.checklist:checklist.map(name=>({name,done:false}));
-   showModal(`<h2>Knowledge &amp; onboarding</h2><p class="muted">${esc(client.company_name||client.full_name)}</p>
+   const markup=`<p class="muted">${esc(client.company_name||client.full_name)}</p>
      <form id="client-hub-form"><div class="two-col">${field("package","Package",client.package_name)}${field("hours","Allocated weekly hours",client.hours_per_week,"number",true)}</div>
      ${field("billing_address","Billing address",client.billing_address)}
      <label><input type="checkbox" name="pinned" ${saved.pinned?"checked":""}> Pin client</label>
@@ -118,7 +140,9 @@ export function setupUpgrades(ctx) {
      <details><summary>Weekly performance reports</summary><p class="muted small">Automatic delivery is recorded as a preference. Delivery is disabled in beta.</p>
      <label><input type="checkbox" name="automatic_reports" ${saved.automatic_reports?"checked":""}> Automatic weekly report delivery</label>
      <button type="button" class="mini" id="hub-performance">Open reports</button></details>
-     <button class="primary">Save client hub</button></form>`);
+     <button class="primary">Save client hub</button></form>`;
+   if(inline){if($("knowledge-client").value!==client.client_id)return;$("knowledge-content").innerHTML=`<div class="panel form-panel">${markup}</div>`;}
+   else showModal("<h2>Knowledge &amp; onboarding</h2>"+markup);
    const percent=()=>{$("onboarding-percent").textContent=Math.round(checks.filter(row=>row.done).length/checks.length*100)+"%";};
    function showChecks(){
      $("onboarding-checks").innerHTML=checks.map((row,i)=>`<label><input type="checkbox" data-onboard="${i}" ${row.done?"checked":""}> ${esc(row.name)}</label>`).join("");
@@ -135,7 +159,10 @@ export function setupUpgrades(ctx) {
      await get(table("profiles").update({package_name:values.get("package"),hours_per_week:hours,billing_address:values.get("billing_address")}).eq("id",client.id));
      await get(table("client_hubs").upsert({client_id:client.client_id,details,checklist:checks,pinned:values.has("pinned"),automatic_reports:values.has("automatic_reports")}));
      await activity("Updated client hub for "+(client.company_name||client.full_name));
-     closeModal();await ctx.reloadClients();await overview();
+     if(!inline)closeModal();
+     await ctx.reloadClients();flash("Client knowledge and onboarding saved.",true);
+     if(inline&&data().currentSection==="knowledge")await knowledgePage();
+     await overview();
    });
  }
 
@@ -331,6 +358,14 @@ export function setupUpgrades(ctx) {
    const allowed=clients.filter(c=>allocatedIds.has(c.client_id))
      .sort((a,b)=>(a.company_name||a.full_name).localeCompare(b.company_name||b.full_name));
    const workspace=$("staff-workspace-content");
+   const weeklyMinutes=timeLogs.filter(log=>allocatedIds.has(log.client_id)&&log.created_by===me.id&&log.work_date>=ctx.weekStart()&&log.work_date<=ctx.weekEnd(ctx.weekStart())).reduce((sum,log)=>sum+Number(log.minutes),0);
+   const ownOpen=tasks.filter(task=>allocatedIds.has(task.client_id)&&task.assigned_to===me.id&&task.status!=="Completed").length;
+   $("staff-dashboard-summary").innerHTML=`<div class="panel staff-dashboard"><h3>Welcome, ${esc((me.full_name||"").split(" ")[0]||"there")}</h3>
+     <div class="stats"><div class="stat"><div><b>${allowed.length}</b><span>Assigned clients</span></div></div>
+     <div class="stat"><div><b>${ownOpen}</b><span>My open tasks</span></div></div>
+     <div class="stat"><div><b>${(weeklyMinutes/60).toFixed(1)}h</b><span>My time this week</span></div></div></div>
+     <div class="table-actions"><button class="mini" data-staff-jump="files">Files</button><button class="mini" data-staff-jump="time">Time Tracking</button><button class="mini" data-staff-jump="knowledge">Knowledge &amp; Onboarding</button><button class="mini" data-staff-jump="chat">Chat</button></div></div>`;
+   $("staff-dashboard-summary").querySelectorAll("[data-staff-jump]").forEach(button=>button.onclick=()=>ctx.go(button.dataset.staffJump));
    workspace.innerHTML=allowed.map(client=>{
      const clientTasks=tasks.filter(task=>task.client_id===client.client_id);
      const ownLogs=timeLogs.filter(log=>log.client_id===client.client_id&&log.created_by===me.id);
@@ -457,6 +492,12 @@ export function setupUpgrades(ctx) {
      }));
    }
    $("chat-search").oninput=renderContacts;
+   form.elements.body.onkeydown=event=>{
+     if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){
+       event.preventDefault();
+       if(form.elements.body.value.trim()&&!form.querySelector("button").disabled)form.requestSubmit();
+     }
+   };
    bindForm("direct-chat-form",async(form,values)=>{
      const body=values.get("body").trim();
      if(!open||!body)return;
@@ -495,22 +536,45 @@ export function setupUpgrades(ctx) {
    button.hidden=role!=="staff"||!staffClients.length;
    button.onclick=()=>requestPassword(staffClients,"");
    const wrap=$("password-requests-content");
-   wrap.innerHTML=rows.map(row=>{
+   const enriched=await Promise.all(rows.map(async row=>({...row,ready:row.status==="Approved"&&await get(supabase.rpc("beta_password_granted",{wanted:row.id}))})));
+   const requests=enriched.map(row=>{
      const company=staffClients.find(client=>client.client_id===row.client_id);
      const requester=people.find(person=>person.id===row.requested_by);
-     return `<article class="panel upgrade-row"><h3>${esc(row.service)}</h3>
-       <p>${esc(company?.company_name||company?.full_name||"Client")}${requester?" · "+esc(requester.full_name):""}</p>
-       <p>${esc(row.reason)}</p><strong>${esc(row.status)}</strong>
-       ${role==="admin"&&row.status==="Pending"?`<div class="table-actions"><button class="primary" data-request-id="${row.id}" data-decision="Approved">Approve</button><button class="mini" data-request-id="${row.id}" data-decision="Declined">Decline</button></div>`:""}</article>`;
-   }).join("")||'<div class="panel">No password requests yet.</div>';
-   wrap.querySelectorAll("[data-decision]").forEach(control=>control.onclick=guard(async()=>{
-     await get(table("beta_password_requests").update({status:control.dataset.decision}).eq("id",control.dataset.requestId).eq("status","Pending").select("id").single());
+     const actions=role==="admin"&&!row.ready&&["Pending","Approved"].includes(row.status)
+       ? `<button class="mini" data-approve-request="${row.id}">${row.status==="Approved"?"Attach password":"Approve &amp; share"}</button>${row.status==="Pending"?`<button class="mini" data-decline-request="${row.id}">Decline</button>`:""}`
+       :role==="staff"&&row.ready?`<button class="mini" data-reveal-request="${row.id}">View approved password</button>`:"";
+     return `<div class="password-request-row"><div><h3>${esc(row.service)}</h3>
+       <small class="muted">${esc(company?.company_name||company?.full_name||"Client")}${requester?" · "+esc(requester.full_name):""}</small>
+       <p>${esc(row.reason)}</p></div>
+       <div class="password-request-actions"><span class="badge ${row.ready?"active":""}">${esc(row.status==="Approved"&&!row.ready?"Awaiting password":row.status)}</span>
+       <div class="table-actions">${actions}</div></div></div>`;
+   });
+   wrap.innerHTML=`<div class="panel">${requests.join("")||'<p class="muted">No password requests yet.</p>'}</div>`;
+   wrap.querySelectorAll("[data-approve-request]").forEach(control=>control.onclick=()=>{
+     const row=enriched.find(request=>request.id===control.dataset.approveRequest);
+     showModal(`<h2>Share access to ${esc(row.service)}</h2><p>Enter a fictional password for this beta request. Only the requesting staff member can reveal it after approval.</p>
+       <form id="approve-password-form"><label>Test password<input name="credential" type="password" maxlength="512" autocomplete="new-password" required></label><button class="primary">Approve &amp; share</button></form>`);
+     bindForm("approve-password-form",async(form,values)=>{
+       await get(supabase.rpc("beta_approve_password",{wanted:row.id,credential:values.get("credential")}));
+       form.reset();closeModal();flash("Approved password is ready for the requester.",true);await passwordRequests();
+     });
+   });
+   wrap.querySelectorAll("[data-decline-request]").forEach(control=>control.onclick=guard(async()=>{
+     await get(table("beta_password_requests").update({status:"Declined"}).eq("id",control.dataset.declineRequest).eq("status","Pending").select("id").single());
      await passwordRequests();
    }));
+   wrap.querySelectorAll("[data-reveal-request]").forEach(control=>control.onclick=guard(async()=>{
+     const value=await get(supabase.rpc("beta_reveal_password",{wanted:control.dataset.revealRequest}));
+     if(data().currentSection!=="password-requests")return;
+     showModal('<h2>Approved password</h2><p><code id="approved-password-value"></code></p><button type="button" class="mini" id="copy-approved-password">Copy password</button>');
+     $("approved-password-value").textContent=value;
+     $("copy-approved-password").onclick=guard(async()=>{await navigator.clipboard.writeText(value);$("copy-approved-password").textContent="Copied";});
+   }));
+
  }
 
  $("portal-global-search").onclick=search;
  $("manage-time-descriptions").onclick=guard(descriptions);
- return {outreach:guard(outreach),overview:guard(overview),clientHub:guard(clientHub),staff:guard(staff),
+ return {outreach:guard(outreach),overview:guard(overview),clientHub:guard(clientHub),knowledgePage:guard(knowledgePage),staff:guard(staff),
    staffWorkspace:guard(staffWorkspace),directChat:guard(directChat),passwordRequests:guard(passwordRequests),wireDescriptions:guard(wireDescriptions)};
 }

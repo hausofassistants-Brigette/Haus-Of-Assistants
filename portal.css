@@ -428,18 +428,7 @@ input,select,textarea{border-radius:12px}
 #outreach-list>.table-wrap{background:#fff;border-radius:10px;margin-top:12px}
 @media(max-width:640px){.compact-file-row{flex-wrap:wrap}.compact-file-details{flex-basis:100%}.compact-file-actions{flex:1;flex-wrap:wrap}}
 
-/* Shared workspace styling for admin, staff and client views. */
-.main{min-width:0}
-.main .section>.section-head{display:flex;flex-direction:row;align-items:center;justify-content:space-between;text-align:left;gap:16px;margin-bottom:20px}
-.main .section>.section-head>div{text-align:left;width:auto}
-.main .section>.section-head h1{font-size:clamp(32px,4vw,46px);margin:0}
-.main .section>.section-head>.primary{margin:0;align-self:center}
-.main .section>.filters{gap:10px;align-items:flex-end}
-.main .filters>label{display:grid;gap:5px;min-width:0;color:#574e45;font-size:12px;font-weight:700}
-.main .filters input,.main .filters select,.workspace-chat textarea{border:1px solid #ddd3c7;background:#fffdfb;border-radius:9px;padding:10px 12px;color:#241f1a;font:inherit}
-.main .mini,.modal .mini,.main .primary,.modal .primary{border-radius:8px}
-.main .panel,.main .client-section{border-radius:16px;background:#faf7f2;border:1px solid #e9e0d6}
-.main .panel h3{margin-top:0}
+/* New sections use the original portal panel, control and heading styles. */
 #overview-upgrades{width:100%;max-width:none}
 .workspace-quick .workspace-subhead{margin:18px 0 8px}
 .workspace-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
@@ -477,9 +466,37 @@ body[data-portal-role="staff"] #nav .nav-divider{display:none}
 #direct-chat-form textarea{display:block;width:100%;resize:vertical;min-height:78px}
 #direct-chat-form .primary{justify-self:end}
 @media(max-width:650px){
- .main .section>.section-head{align-items:flex-start}
- .main .section>.section-head>.primary{align-self:start}
  .workspace-chat{grid-template-columns:minmax(0,1fr);gap:12px}
  #direct-chat-contacts{grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr))}
  .chat-conversation{padding:12px 0 0;border-left:0;border-top:1px solid #e9e0d6}
 }
+
+[hidden]{display:none!important}
+#nav [data-section="notifications"] .badge{margin-left:auto}
+.modal #modal-close{position:sticky;top:0;float:right;margin:0 0 0 8px;right:auto}
+.modal:not(.preview-mode) #modal-body{padding-top:3px}
+.modal label:has(>input[type="checkbox"]),#client-hub-form label:has(>input[type="checkbox"]){display:flex;align-items:center;justify-content:flex-start;gap:9px}
+.modal input[type="checkbox"],#client-hub-form input[type="checkbox"]{width:16px;height:16px;margin:0;flex:none;accent-color:#665849}
+#section-time .time-filters{display:flex!important;align-items:end;gap:12px}
+body:not([data-portal-role="staff"]) #section-time .time-filters[style*="none"]{display:none!important}
+#section-time .time-filters>label{display:grid;gap:5px;flex:0 1 300px}
+#knowledge-content .form-panel form,#client-hub-form details[open]{display:grid;gap:12px}
+#client-hub-form details{border-top:1px solid var(--line,#e9e0d6);padding:10px 0}
+#client-hub-form details summary{cursor:pointer;font-weight:700}
+#client-hub-form details[open] summary{margin-bottom:10px}
+.shared-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.staff-dashboard{margin-bottom:16px}
+.staff-dashboard .stats{margin:14px 0}
+.password-request-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:16px;padding:16px 0;border-bottom:1px solid var(--line,#e9e0d6)}
+.password-request-row:last-child{border-bottom:0}
+.password-request-row h3,.password-request-row p{margin:0 0 5px;overflow-wrap:anywhere}
+.password-request-actions{display:grid;justify-items:end;gap:8px}
+#approved-password-value{overflow-wrap:anywhere;user-select:all}
+.hoa-note{position:relative;padding:12px 40px 12px 12px;border-bottom:1px solid var(--line,#e9e0d6);cursor:pointer}
+.hoa-note.unread{background:#f5f0e9}
+.hoa-note small{display:block;color:#665c51;margin-top:5px}
+.hoa-note-delete{position:absolute;right:8px;top:8px;border:0;background:transparent;font-size:20px;cursor:pointer}
+@media(max-width:600px){.password-request-row{grid-template-columns:minmax(0,1fr)}.password-request-actions{justify-items:start}}
+.modal.preview-mode #modal-close{position:absolute;top:8px;right:12px;float:none;margin:0}
+body[data-portal-role="staff"] #section-time .time-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:480px){body[data-portal-role="staff"] #section-time .time-summary{grid-template-columns:1fr}}
