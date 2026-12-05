@@ -306,7 +306,7 @@ export function setupUpgrades(ctx) {
      showModal(`<h2>${esc(person.full_name)}</h2><form id="staff-form">
        <label>Status<select name="status"><option>Active</option><option ${person.status!=="Active"?"selected":""}>Paused</option></select></label><h3>Client allocations</h3>
        ${data().clients.map(c=>`<label><input type="checkbox" name="client" value="${c.client_id}" ${selected.has(c.client_id)?"checked":""}> ${esc(label(c.client_id))}</label>`).join("")}
-       <h3>Assigned tasks</h3>${tasks.map(t=>`<label><input type="checkbox" name="task" data-task-client="${t.client_id}" value="${t.id}" ${t.assigned_to===person.id?"checked":""} ${t.assigned_to&&t.assigned_to!==person.id?"disabled":""}> ${esc(t.title)}</label>`).join("")}
+       <h3>Assigned tasks</h3><p class="muted small">Choose the tasks this staff member should see under each allocated client.</p>${tasks.map(t=>`<label><input type="checkbox" name="task" data-task-client="${t.client_id}" value="${t.id}" ${t.assigned_to===person.id?"checked":""} ${t.assigned_to&&t.assigned_to!==person.id?"disabled":""}> ${esc(t.title)}</label>`).join("")}
        <button class="primary">Save staff access</button></form>`);
      bindForm("staff-form",async(form,values)=>{
        const clients=values.getAll("client");
@@ -319,15 +319,37 @@ export function setupUpgrades(ctx) {
    });
  }
  async function staffWorkspace(){
-   const {me,tasks,timeLogs}=data();
-   const assignments=await get(table("staff_allocations").select("client_id").eq("staff_id",me.id));
-   const clients=await get(supabase.rpc("staff_client_labels"));
-   const allowed=clients.filter(c=>assignments.some(a=>a.client_id===c.client_id));
-   $("staff-workspace-content").innerHTML=`<div class="panel"><h3>Assigned tasks</h3>${tasks.map(t=>`<p><strong>${esc(t.title)}</strong> · ${esc(t.status)} · ${esc(t.due_date||"No due date")}</p>`).join("")||"<p>No assigned tasks.</p>"}</div>
-     <div class="panel"><h3>My time logs</h3>${timeLogs.map(t=>`<p>${esc(t.work_date)} · ${esc(t.description)} · ${Number(t.minutes)} min</p>`).join("")||"<p>No time logs.</p>"}</div>`;
+   const {me}=data();
+   const [assignments,clients]=await Promise.all([
+     get(table("staff_allocations").select("client_id").eq("staff_id",me.id)),
+     get(supabase.rpc("staff_client_labels")),
+     ctx.reloadTasks(),
+     ctx.reloadTime()
+   ]);
+   const {tasks,timeLogs}=data();
+   const allocatedIds=new Set(assignments.map(a=>a.client_id));
+   const allowed=clients.filter(c=>allocatedIds.has(c.client_id))
+     .sort((a,b)=>(a.company_name||a.full_name).localeCompare(b.company_name||b.full_name));
+   const workspace=$("staff-workspace-content");
+   workspace.innerHTML=allowed.map(client=>{
+     const clientTasks=tasks.filter(task=>task.client_id===client.client_id);
+     const ownLogs=timeLogs.filter(log=>log.client_id===client.client_id&&log.created_by===me.id);
+     const name=client.company_name||client.full_name;
+     return `<section class="panel">
+       <h2>${esc(name)}</h2>${client.company_name&&client.full_name?`<p class="muted small">${esc(client.full_name)}</p>`:""}
+       <h3>Client tasks</h3>
+       ${clientTasks.map(task=>`<div class="upgrade-row"><strong>${esc(task.title)}</strong>
+         <small>${esc(task.status)} · ${esc(task.due_date||"No due date")}${task.assigned_to===me.id?" · Assigned to you":""}</small>
+         ${task.description?`<p>${esc(task.description)}</p>`:""}</div>`).join("")||'<p class="muted">No tasks for this client yet.</p>'}
+       <h3>My time logs</h3>
+       ${ownLogs.map(log=>`<p>${esc(log.work_date)} · ${esc(log.description)} · ${Number(log.minutes)} min</p>`).join("")||'<p class="muted">No time logged for this client yet.</p>'}
+       <div class="table-actions"><button type="button" class="mini" data-staff-client="${esc(client.client_id)}">Open client workspace</button>
+       <button type="button" class="mini" data-staff-log="${esc(client.client_id)}">+ Log time for ${esc(name)}</button></div>
+     </section>`;
+   }).join("")||'<div class="panel"><h2>No clients assigned yet</h2><p class="muted">Your assigned clients will appear here when the admin allocates them to you.</p></div>';
    $("staff-log").disabled=!allowed.length;
-   $("staff-log").onclick=()=>{
-     showModal(`<h2>Add staff time log</h2><form id="staff-log-form">${clientSelect("",allowed)}${field("work_date","Date",brisbaneDate(),"date",true)}
+   function openTimeLog(clientId=""){
+     showModal(`<h2>Add staff time log</h2><form id="staff-log-form">${clientSelect(clientId,allowed)}${field("work_date","Date",brisbaneDate(),"date",true)}
        ${field("description","Description","","text",true)}${field("start_time","Start","","time",true)}${field("end_time","End","","time",true)}<button class="primary">Save time log</button></form>`);
      bindForm("staff-log-form",async(_form,values)=>{
        const row=Object.fromEntries(values);
@@ -337,7 +359,47 @@ export function setupUpgrades(ctx) {
        await get(table("time_logs").insert({...row,minutes,created_by:me.id}));
        closeModal();await ctx.reloadTime();await staffWorkspace();
      });
-   };
+   }
+   $("staff-log").onclick=()=>openTimeLog();
+   workspace.querySelectorAll("[data-staff-client]").forEach(button=>{
+     button.onclick=guard(()=>openStaffClient(allowed.find(client=>client.client_id===button.dataset.staffClient)));
+   });
+   workspace.querySelectorAll("[data-staff-log]").forEach(button=>{
+     button.onclick=()=>openTimeLog(button.dataset.staffLog);
+   });
+ }
+
+ async function openStaffClient(client){
+   if(!client||data().role!=="staff")return;
+   const cid=client.client_id;
+   const [files,messages,leads,reports,hubs]=await Promise.all([
+     get(table("files").select("id,name,path,created_at").eq("client_id",cid).order("created_at",{ascending:false})),
+     get(table("messages").select("body,created_at").eq("client_id",cid).order("created_at",{ascending:false})),
+     get(table("leads").select("name,instagram,status,follow_up,discovery_call,notes").eq("client_id",cid)),
+     get(table("performance_reports").select("week_start,report").eq("client_id",cid).order("week_start",{ascending:false})),
+     get(supabase.rpc("staff_client_knowledge",{wanted:cid}))
+   ]);
+   const {timeLogs,timeReports}=data();
+   const clientLogs=timeLogs.filter(log=>log.client_id===cid);
+   const weeklyReports=timeReports.filter(report=>report.client_id===cid);
+   const hub=hubs[0];
+   const section=(title,rows,empty)=>`<details class="upgrade-row"><summary>${title}</summary>${rows.join("")||`<p class="muted">${empty}</p>`}</details>`;
+   const textBlock=value=>`<p style="white-space:pre-wrap">${esc(value)}</p>`;
+   showModal(`<h2>${esc(client.company_name||client.full_name)}</h2>
+     ${section("Files",files.map(file=>`<div class="upgrade-row"><strong>${esc(file.name)}</strong><button class="mini" type="button" data-staff-file="${esc(file.id)}">Download</button></div>`),"No client files yet.")}
+     ${section("Knowledge hub",Object.entries(hub?.details||{}).filter(([,value])=>value).map(([key,value])=>`<div><strong>${esc(key)}</strong>${textBlock(value)}</div>`),"No shared knowledge entries yet.")}
+     ${section("Onboarding",(hub?.checklist||[]).map(item=>`<p>${item.done?"Complete":"To do"} · ${esc(item.name)}</p>`),"No onboarding entries yet.")}
+     ${section("Messages",messages.map(message=>`<div><small>${esc(formatCall(message.created_at))}</small>${textBlock(message.body)}</div>`),"No messages yet.")}
+     ${section("Outreach",leads.map(lead=>`<div class="upgrade-row"><strong>${esc(lead.name)} ${esc(lead.instagram)}</strong><small>${esc(lead.status)}${lead.follow_up?" · Follow-up "+esc(lead.follow_up):""}${lead.discovery_call?" · Call "+esc(formatCall(lead.discovery_call)):""}</small>${lead.notes?textBlock(lead.notes):""}</div>`),"No outreach leads yet.")}
+     ${section("Time tracking",clientLogs.map(log=>`<p>${esc(log.work_date)} · ${esc(log.description)} · ${Number(log.minutes)} min</p>`),"No time logs yet.")}
+     ${section("Weekly time reports",weeklyReports.map(report=>`<div class="upgrade-row"><span>${esc(report.week_start)} to ${esc(report.week_end)}</span><button class="mini" type="button" data-staff-report="${esc(report.id)}">Download PDF</button></div>`),"No time reports yet.")}
+     ${section("Performance reports",reports.map(row=>`<details><summary>Week of ${esc(row.week_start)}</summary>${reportMetrics.map(([key,title])=>`<p>${title} · ${esc(row.report?.[key]??"—")}</p>`).join("")}${textBlock(row.report?.achievements||"")}${textBlock(row.report?.notes||"")}</details>`),"No performance reports yet.")}`);
+   $("modal-body").querySelectorAll("[data-staff-file]").forEach(button=>button.onclick=guard(async()=>{
+     const file=files.find(row=>row.id===button.dataset.staffFile);
+     const storage=await get(supabase.storage.from("client-files").createSignedUrl(file.path,60,{download:file.name}));
+     window.location.assign(storage.signedUrl);
+   }));
+   $("modal-body").querySelectorAll("[data-staff-report]").forEach(button=>button.onclick=()=>ctx.downloadTimeReport(button.dataset.staffReport));
  }
 
  $("portal-global-search").onclick=search;

@@ -211,10 +211,10 @@ function invoiceActions(invoice,readOnly){
 
 const upgrades=setupUpgrades({
  $,esc,supabase,showModal,closeModal,flash,go,money:fmtMoney,
- data:()=>({role,me,clients:activeClients(),tasks,timeLogs,files,invoices}),
+ data:()=>({role,me,clients:activeClients(),tasks,timeLogs,timeReports,files,invoices}),
  weekStart:()=>isoDate(monday()),weekEnd,
  reloadClients:async()=>{await loadClients();renderClients();},
- reloadTasks:loadTasks,reloadTime:loadTime,
+ reloadTasks:loadTasks,reloadTime:loadTime,downloadTimeReport:downloadReport,
  quick:(type,id)=>{
    if(type==="task")return openTask(id||"");
    if(type==="time")return $("new-time-btn").click();
