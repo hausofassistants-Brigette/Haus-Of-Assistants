@@ -563,25 +563,25 @@ body[data-portal-role="staff"] #section-time .time-summary{grid-template-columns
  #section-staff-workspace .dash-task .due-pill{white-space:normal}
 }
 
-/* Portal page headings echo the rounded beige client-card headers. */
+/* Keep the original centred page title layout at a compact scale. */
 .main .section > .section-head {
   align-items:center;
-  justify-content:space-between;
-  text-align:left;
+  justify-content:center;
+  text-align:center;
   flex-wrap:wrap;
-  gap:12px 20px;
-  box-sizing:border-box;
-  padding:clamp(16px,2.1vw,25px);
-  margin:0 0 16px;
-  background:var(--beige,#e8ded1);
-  border:1px solid rgba(255,255,255,.85);
-  border-radius:17px;
+  gap:8px 12px;
+  margin:0 0 12px;
+  padding:0;
 }
-.main .section > .section-head > div:first-child{width:auto;max-width:100%;min-width:0}
-.main .section > .section-head h1{font-size:clamp(26px,3vw,38px);line-height:1.1;overflow-wrap:anywhere}
-.main .section > .section-head .eyebrow{margin:0 0 6px}
-.main .section > .section-head > .primary{margin:0}
-.main .section > .section-head > .table-actions{flex-wrap:wrap;max-width:100%}
+.main .section > .section-head > div:first-child{width:100%;min-width:0}
+.main .section > .section-head h1{font-size:clamp(23px,2.4vw,30px);line-height:1.15;overflow-wrap:anywhere}
+.main .section > .section-head .eyebrow{font-size:9px;margin:0 0 5px}
+.main .section > .section-head > .invoice-actions-wrap{margin-left:auto}
+.invoice-heading-actions{display:flex;gap:8px;align-items:stretch}
+.invoice-heading-actions .dashboard-button{
+  display:inline-flex;align-items:center;justify-content:center;
+  margin:0;min-height:34px;padding:7px 11px;white-space:nowrap
+}
 
 /* Warm beige and sage from the dashboard distinguish information and progress. */
 .knowledge-reference{--knowledge-tint:#eee4d6;--knowledge-edge:#dfd2bf}
@@ -620,4 +620,48 @@ body[data-portal-role="staff"] #section-time .time-summary{grid-template-columns
 #section-outreach .outreach-lane > h3 span{
   display:grid;place-items:center;min-width:24px;min-height:24px;padding:0 5px;
   border-radius:999px;background:rgba(255,255,255,.62)
+}
+
+
+/* Matte grey-white glass, with the existing muted status accents. */
+:root{
+  --portal-glass:linear-gradient(145deg,rgba(245,246,245,.9),rgba(234,236,235,.7));
+  --portal-glass-inset:rgba(244,245,244,.83);
+  --portal-glass-edge:rgba(255,255,255,.65);
+}
+body{font-size:13px}
+.main,.main :is(p,label,input,select,textarea){font-size:13px}
+.main :is(.panel,.client-section,.stat,.hero-panel,.notes-workspace,.private-note-card),
+.login-card,.modal-card{
+  background:var(--portal-glass)!important;
+  border-color:var(--portal-glass-edge)!important;
+  backdrop-filter:blur(14px) saturate(112%);
+  -webkit-backdrop-filter:blur(14px) saturate(112%);
+}
+.main :is(.topbar,.chat-panel,.client-list,.founder-card,.file-card,.vault-card,.time-box,.archive-panel,.report-list,.report-list-title,.support-card,.outreach-lane,.outreach-lead),
+.main :is(input,select,textarea),.modal :is(input,select,textarea),.login-card input{
+  background-color:var(--portal-glass-inset);
+}
+.main :is(.client-heading,.archive-panel > summary,.report-list > summary){background:#e7e8e5}
+.main :is(.table th,.table thead){background:rgba(238,239,237,.8)}
+.main .top-title h2{font-size:19px}
+.main .hero-panel h1,.login-card h1{font-size:clamp(24px,2.9vw,33px)}
+.main :is(.panel,.client-section,.modal-card) h3{font-size:16px}
+.main .founder-card blockquote{font-size:17px}
+.main .chat-message{background:#edf0ee;border-color:#d9dedb}
+.main .chat-message-own{background:#e0ebe3;border-color:#cfded3}
+.main :is(.primary,.mini,.dashboard-button,.drop,.pill,.tab,.chat-contact,input,select,textarea,
+ .time-box,.archive-panel,.archive-panel > summary,.report-list,.report-list-title,.file-card,
+ .vault-card,.chat-message,.outreach-lane,.outreach-lead,.chat-panel,.client-list,.founder-card),
+.modal :is(.primary,.mini,input,select,textarea),.login-card :is(input,button),#nav button{
+  border-radius:11px!important;
+}
+.main .client-heading{border-radius:17px 17px 0 0!important}
+.main :is(.primary,.mini,.dashboard-button),.modal :is(.primary,.mini){font-size:12px}
+#section-knowledge .shared-note{font-size:13px}
+@media(prefers-reduced-transparency:reduce){
+  :root{--portal-glass:#eceeec;--portal-glass-inset:#f0f1ef}
+  .main :is(.panel,.client-section,.stat,.hero-panel),.login-card,.modal-card{
+    backdrop-filter:none;-webkit-backdrop-filter:none
+  }
 }
