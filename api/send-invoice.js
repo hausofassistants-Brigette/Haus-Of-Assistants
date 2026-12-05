@@ -22,7 +22,7 @@ async function deliverInvoice(invoiceId,kind,previewToken) {
  if(inv.status==="Paid"||inv.status==="Draft")throw Error("This invoice cannot be emailed");
  if(kind==="overdue" && (!inv.due_date||inv.due_date>=new Date().toLocaleDateString("en-CA",{timeZone:"Australia/Brisbane"})))throw Error("Invoice is not overdue");
  const p=await query("profiles?id=eq."+encodeURIComponent(inv.client_id)+"&select=email,full_name");
- const person=p?.[0];if(!person?.email)throw Error("Client email is missing");
+ const person=p?.[0];if(!previewToken&&!person?.email)throw Error("Client email is missing");
  if(!inv.pdf_path)throw Error("A stored invoice PDF is required to send this email");
  // The unique constraint prevents repeat emails, including repeat cron executions.
  const prior=await query("invoice_email_deliveries?invoice_id=eq."+encodeURIComponent(inv.id)+"&kind=eq."+kind+"&select=id,status");
@@ -33,7 +33,7 @@ async function deliverInvoice(invoiceId,kind,previewToken) {
   const storage=await fetch(base+"/storage/v1/object/authenticated/client-files/"+inv.pdf_path.split("/").map(encodeURIComponent).join("/"),{headers});
   if(!storage.ok)throw Error("Unable to retrieve the invoice PDF");
   const bytes=Buffer.from(await storage.arrayBuffer());if(bytes.length>10*1024*1024)throw Error("Invoice PDF is too large");
-  const name=String(person.full_name||"").trim().split(/\\s+/)[0]||"there";
+  const name=String(person?.full_name||"").trim().split(/\\s+/)[0]||"there";
   const amount=Number(inv.amount).toLocaleString("en-AU",{style:"currency",currency:"AUD"});
   const balance=Math.max(0,Number(inv.amount)-Number(inv.amount_paid||0)).toLocaleString("en-AU",{style:"currency",currency:"AUD"});
   const due=inv.due_date?new Date(inv.due_date+"T00:00:00+10:00").toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric"}):"the due date shown on the invoice";
