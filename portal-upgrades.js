@@ -382,7 +382,7 @@ export function setupUpgrades(ctx) {
      });
    });
  }
- async function staffWorkspace(){
+ async function staffWorkspace(markViewed=false){
    const {me}=data();
    const [assignments,clients]=await Promise.all([
      get(table("staff_allocations").select("client_id").eq("staff_id",me.id)),
@@ -391,7 +391,7 @@ export function setupUpgrades(ctx) {
      ctx.reloadTime()
    ]);
    if(data().currentSection!=="staff-workspace")return;
-   ctx.markStaffWorkspaceViewed();
+   if(markViewed)ctx.markStaffWorkspaceViewed();
    const {tasks,timeLogs}=data();
    const allocatedIds=new Set(assignments.map(a=>a.client_id));
    const allowed=clients.filter(c=>allocatedIds.has(c.client_id))
