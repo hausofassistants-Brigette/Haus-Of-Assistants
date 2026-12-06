@@ -42,6 +42,7 @@ export function setupUpgrades(ctx) {
    [cachedLeads,cachedEvents]=await Promise.all([get(table("leads").select("*").order("created_at",{ascending:false})),get(table("lead_events").select("*"))]);
  }
  function renderLeadRows(){
+   const canEdit=admin();
    const filtered=cachedLeads.filter(l=>(!leadClient||l.client_id===leadClient)&&(!leadStatus||l.status===leadStatus)
      && [l.name,l.instagram,l.notes].some(v=>String(v||"").toLowerCase().includes(leadSearch)));
    const today=brisbaneDate();
@@ -53,13 +54,13 @@ export function setupUpgrades(ctx) {
    $("outreach-metrics").innerHTML=`<div class="panel"><div class="outreach-metrics-grid">${leadStatuses.slice(0,7).map((status,i)=>`<div data-stage="${i}"><strong>${counts[i]}</strong><span>${status}</span></div>`).join("")}</div>
      <p>Response rate <strong>${rate(leadStatuses.slice(1,7))}</strong> · Booking rate <strong>${rate(["Call booked","Converted"])}</strong> · Conversion rate <strong>${rate(["Converted"])}</strong></p>
      <p class="muted small">Rates use leads added during the selected period.</p></div>`;
-   $("outreach-list").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Lead</th><th>Client</th><th>Status</th><th>Follow-up</th><th>Discovery call (Brisbane)</th><th></th></tr></thead><tbody>${filtered.map(row=>`<tr><td><strong>${esc(row.name)}</strong><div>${esc(row.instagram)}</div></td><td>${esc(label(row.client_id))}</td><td>${esc(row.status)}</td><td>${esc(row.follow_up||"—")}</td><td>${esc(formatCall(row.discovery_call))}</td><td><button class="mini" data-lead-edit="${row.id}">Edit</button></td></tr>`).join("")||'<tr><td colspan="6">No matching leads.</td></tr>'}</tbody></table></div>`;
+   $("outreach-list").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Lead</th><th>Client</th><th>Status</th><th>Follow-up</th><th>Discovery call (Brisbane)</th>${canEdit?"<th></th>":""}</tr></thead><tbody>${filtered.map(row=>`<tr><td><strong>${esc(row.name)}</strong><div>${esc(row.instagram)}</div></td><td>${esc(label(row.client_id))}</td><td>${esc(row.status)}</td><td>${esc(row.follow_up||"—")}</td><td>${esc(formatCall(row.discovery_call))}</td>${canEdit?`<td><button class="mini" data-lead-edit="${row.id}">Edit</button></td>`:""}</tr>`).join("")||`<tr><td colspan="${canEdit?6:5}">No matching leads.</td></tr>`}</tbody></table></div>`;
    if(leadView==="board"){
      const groups=leadStatus?[leadStatus]:leadStatuses.filter(status=>status!=="Closed"||filtered.some(row=>row.status==="Closed"));
      $("outreach-list").innerHTML=`<div class="outreach-board" aria-label="Leads by stage">${groups.map(status=>{
        const rows=filtered.filter(row=>row.status===status);
        return `<section class="outreach-lane" data-stage="${leadStatuses.indexOf(status)}"><h3>${status} <span>${rows.length}</span></h3>${rows.map(row=>`<article class="outreach-lead">
-         <button type="button" class="text-btn" data-lead-edit="${row.id}">${esc(row.name)}</button>
+         ${canEdit?`<button type="button" class="text-btn" data-lead-edit="${row.id}">${esc(row.name)}</button>`:`<strong>${esc(row.name)}</strong>`}
          <small>${esc([row.instagram,label(row.client_id)].filter(Boolean).join(" · "))}</small>
          ${row.follow_up?`<p>Follow-up · ${esc(row.follow_up)}</p>`:""}
          ${row.discovery_call?`<p>Call · ${esc(formatCall(row.discovery_call))}</p>`:""}
@@ -69,7 +70,7 @@ export function setupUpgrades(ctx) {
    $("outreach-list").querySelectorAll("[data-lead-edit]").forEach(btn=>btn.onclick=()=>editLead(cachedLeads.find(row=>row.id===btn.dataset.leadEdit)));
  }
  async function outreach(){
-   if(!admin())return;
+   if(!admin()&&data().role!=="staff")return;
    await loadLeads();
    $("outreach-client").innerHTML='<option value="">All clients</option>'+clientOptions(leadClient);
    $("outreach-client").onchange=event=>{leadClient=event.target.value;renderLeadRows();};
@@ -79,7 +80,7 @@ export function setupUpgrades(ctx) {
    $("outreach-view").value=leadView;
    $("outreach-view").onchange=event=>{leadView=event.target.value;renderLeadRows();};
    $("outreach-period").onchange=event=>{period=event.target.value;renderLeadRows();};
-   $("add-lead").onclick=()=>editLead();
+   $("add-lead").onclick=admin()?()=>editLead():null;
    renderLeadRows();
  }
  function editLead(lead={}){
