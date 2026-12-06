@@ -361,6 +361,20 @@ input,select,textarea{border-radius:12px}
 
 /* Sidebar: consistent rhythm, aligned icons and logical section breaks */
 .sidebar nav{gap:3px!important;margin-top:12px!important;min-height:0;overflow-y:auto;overflow-x:hidden;flex:1;padding:0 2px 8px;align-content:start}
+.sidebar nav {
+  padding-inline-end: 7px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #a59683 transparent;
+}
+@supports not (scrollbar-color: auto) {
+  .sidebar nav::-webkit-scrollbar { width: 5px }
+  .sidebar nav::-webkit-scrollbar-track { background: transparent }
+  .sidebar nav::-webkit-scrollbar-thumb { background: #a59683; border-radius: 999px }
+}
+@media (forced-colors: active) {
+  .sidebar nav { scrollbar-color: auto }
+}
 .sidebar nav button{flex:0 0 auto;min-height:40px!important;padding:8px 11px!important;gap:12px!important;line-height:1.2!important}
 .sidebar nav button .nav-icon{flex:0 0 22px!important;width:22px!important;min-width:22px!important;font-size:17px!important}
 .sidebar nav button .nav-label{font-size:13px;line-height:1.3}
