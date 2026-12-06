@@ -658,9 +658,14 @@ body{font-size:13px}
 .dashboard-list-overflow{
  align-content:start;
  overflow-y:auto;
+ scrollbar-gutter:stable;
  scrollbar-width:thin;
- scrollbar-color:#89745f transparent;
- border-inline-end:2px solid #cbbba8;
+ scrollbar-color:#89745f #eee5da;
  padding-inline-end:8px;
+}
+@supports not (scrollbar-color: auto){
+ .dashboard-list-overflow::-webkit-scrollbar{width:6px;height:6px}
+ .dashboard-list-overflow::-webkit-scrollbar-track{background:#eee5da;border-radius:999px}
+ .dashboard-list-overflow::-webkit-scrollbar-thumb{background:#89745f;border-radius:999px}
 }
 .dashboard-list-overflow:focus-visible{outline:2px solid #89745f;outline-offset:3px}
