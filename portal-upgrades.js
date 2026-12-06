@@ -390,6 +390,8 @@ export function setupUpgrades(ctx) {
      ctx.reloadTasks(),
      ctx.reloadTime()
    ]);
+   if(data().currentSection!=="staff-workspace")return;
+   ctx.markStaffWorkspaceViewed();
    const {tasks,timeLogs}=data();
    const allocatedIds=new Set(assignments.map(a=>a.client_id));
    const allowed=clients.filter(c=>allocatedIds.has(c.client_id))
@@ -553,6 +555,7 @@ export function setupUpgrades(ctx) {
        return `<article class="chat-message ${own?"chat-message-own":""}"><small>${esc(sender)} · ${esc(formatCall(row.created_at))}</small><p>${esc(row.body)}</p></article>`;
      }).join("")||(term?"<p>No matching messages.</p>":"<p>No messages yet.</p>");
      if(thread.dataset.messageMarkup!==markup){thread.innerHTML=markup;thread.dataset.messageMarkup=markup;}
+     if(!term)ctx.markSidebarThread(target.id,target.legacyClientId,direct,legacy);
      if(target.legacyClientId&&!markedClients.has(target.legacyClientId)){
        markedClients.add(target.legacyClientId);
        const {error}=await supabase.rpc("mark_messages_read",{target_client_id:target.legacyClientId});

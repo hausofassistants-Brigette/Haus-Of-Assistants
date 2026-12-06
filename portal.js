@@ -20,7 +20,84 @@ document.addEventListener("keydown",event=>{
 function monday(d=new Date()){const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Australia/Brisbane"}).format(d);const x=new Date(today+"T12:00:00");x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}function isoDate(d){const x=new Date(d),y=x.getFullYear(),m=String(x.getMonth()+1).padStart(2,"0"),day=String(x.getDate()).padStart(2,"0");return `${y}-${m}-${day}`}function weekEnd(start){const [y,m,d]=start.split("-").map(Number),x=new Date(y,m-1,d);x.setDate(x.getDate()+6);return isoDate(x)}function hoursFor(cid,start){const end=weekEnd(start);return timeLogs.filter(x=>x.client_id===cid&&x.work_date>=start&&x.work_date<=end).reduce((a,b)=>a+Number(b.minutes||0)/60,0)}
 async function signIn(e){e.preventDefault();const msg=$("login-msg");if(!supabase){msg.textContent="Portal connection is not ready. Please refresh and try again.";return}msg.textContent="Signing in…";const email=$("login-email").value.trim(),password=$("login-password").value;try{const attempt=supabase.auth.signInWithPassword({email,password});const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("LOGIN_TIMEOUT")),10000));const {error}=await Promise.race([attempt,timeout]);if(error){msg.textContent=error.message;return}await boot()}catch(err){if(err?.message==="LOGIN_TIMEOUT"){msg.textContent="Login is taking too long. Checking your session…";try{const {data,error}=await supabase.auth.getSession();if(!error&&data?.session){await boot();return}}catch{}msg.textContent="The portal couldn’t connect. Refresh the page and try signing in again."}else{msg.textContent=err?.message||"Unable to log in. Please try again.";console.error("Portal login error",err)}}}$("login-form").addEventListener("submit",signIn);$("forgot-btn").onclick=async()=>{const email=$("login-email").value.trim();if(!email)return $("login-msg").textContent="Enter your email address first.";const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});$("login-msg").textContent=error?error.message:"Password reset instructions have been sent if that email is registered."};$("logout").onclick=async()=>{await supabase?.auth.signOut();location.reload()};
 $("mobile-menu").onclick=()=>document.querySelector(".sidebar").classList.toggle("open");$("sidebar-toggle").onclick=()=>$("app-view").classList.toggle("sidebar-collapsed");document.querySelectorAll("#nav button[data-section]").forEach(b=>b.onclick=()=>go(b.dataset.section));document.querySelectorAll("[data-section-jump]").forEach(b=>b.onclick=()=>go(b.dataset.sectionJump));
-function go(sec){if(role==="staff"&&!["staff-workspace","files","time","chat","passwords","knowledge","outreach","account"].includes(sec))sec="staff-workspace";if(role==="client"&&["knowledge"].includes(sec))sec="overview";if(role!=="admin"&&sec==="outreach"&&role!=="staff")sec="overview";if(role!=="admin"&&["staff","clients","notes","email-history","notifications"].includes(sec))sec="overview";if(currentSection!==sec){if(currentSection==="chat")upgrades.stopDirectChat();window.scrollTo(0,0);document.querySelector(".main").scrollTop=0;}currentSection=sec;document.querySelectorAll(".section").forEach(x=>x.classList.add("hidden"));const section=$("section-"+sec);if(section)section.classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.section===sec));const title=$("page-title");if(title)title.textContent=sec==="time"?"Time Tracking":sec[0].toUpperCase()+sec.slice(1);document.querySelector(".sidebar").classList.remove("open");({overview:renderOverview,tasks:renderTasks,chat:()=>{upgrades.directChat(activeChatClient);activeChatClient=null;},knowledge:()=>upgrades.knowledgePage(),notifications:loadNotifications,files:()=>role==="staff"?refreshStaffSection("files",loadFiles,renderFiles):renderFiles(),passwords:()=>role==="staff"?refreshStaffSection("passwords",async()=>{},renderPasswords):renderPasswords(),invoices:renderInvoices,"email-history":renderEmailHistory,"email-key":()=>{},time:()=>role==="staff"?refreshStaffSection("time",loadTime,renderTime):renderTime(),clients:renderClients,notes:renderPrivateNotes,account:renderProfile,outreach:()=>upgrades.outreach(),staff:()=>upgrades.staff(),"staff-workspace":()=>upgrades.staffWorkspace()}[sec]||(()=>{}))()}
+let sidebarSeen=null,sidebarSeenKey="",directUnreadRows=[],sidebarChatTimer;
+const sidebarRecordSections=["tasks","staff-workspace","files","invoices","time"];
+function sidebarRecords(section){
+  switch(section){
+    case "tasks":return tasks;
+    case "staff-workspace":return tasks.filter(row=>row.assigned_to===me.id&&row.status!=="Completed");
+    case "files":return files;
+    case "invoices":return role==="staff"?[]:invoices.filter(row=>role==="admin"||String(row.status).toLowerCase()!=="draft");
+    case "time":return [...timeLogs,...timeReports];
+    default:return [];
+  }
+}
+function saveSidebarSeen(){
+  try{localStorage.setItem(sidebarSeenKey,JSON.stringify(sidebarSeen));}catch{}
+}
+function initSidebarBadges(){
+  sidebarSeenKey=`hoa-sidebar-seen:${cfg.SUPABASE_URL}:${me.id}`;
+  try{sidebarSeen=JSON.parse(localStorage.getItem(sidebarSeenKey));}catch{}
+  if(!sidebarSeen?.sections){
+    sidebarSeen={since:new Date().toISOString(),sections:{},threads:{}};
+    for(const section of sidebarRecordSections)sidebarSeen.sections[section]=sidebarRecords(section).map(row=>row.id);
+    saveSidebarSeen();
+  }
+  renderSidebarBadges();
+  refreshSidebarChat();
+  clearInterval(sidebarChatTimer);
+  sidebarChatTimer=setInterval(()=>{if(!document.hidden)refreshSidebarChat();},15000);
+}
+function setSidebarBadge(section,count){
+  const button=document.querySelector(`#nav button[data-section="${section}"]`);
+  if(!button)return;
+  let badge=button.querySelector(".sidebar-new-count");
+  if(!badge){
+    badge=document.createElement("span");
+    badge.className="sidebar-new-count";
+    badge.setAttribute("aria-hidden","true");
+    button.append(badge);
+  }
+  const label=button.querySelector(".nav-label")?.textContent.trim()||"Chat";
+  badge.hidden=!count;
+  badge.textContent=count>99?"99+":String(count);
+  button.setAttribute("aria-label",count?`${label}, ${count} new`:label);
+}
+function renderSidebarBadges(viewedSection){
+  if(!sidebarSeen)return;
+  for(const section of sidebarRecordSections){
+    const ids=sidebarRecords(section).map(row=>row.id);
+    if(section===viewedSection){
+      sidebarSeen.sections[section]=ids;
+      saveSidebarSeen();
+    }
+    const seen=new Set(sidebarSeen.sections[section]);
+    setSidebarBadge(section,ids.filter(id=>!seen.has(id)).length);
+  }
+  const unread=(rows,key)=>rows.filter(row=>row.sender_id!==me.id&&
+    Date.parse(row.created_at)>Date.parse(sidebarSeen.threads[key(row)]||sidebarSeen.since)).length;
+  setSidebarBadge("chat",unread(directUnreadRows,row=>`direct:${row.sender_id}`)+
+    unread(messages,row=>`legacy:${row.client_id}`));
+}
+async function refreshSidebarChat(){
+  if(!sidebarSeen)return;
+  const {data,error}=await supabase.from("beta_direct_messages").select("sender_id,created_at")
+    .eq("recipient_id",me.id).gt("created_at",sidebarSeen.since).order("created_at",{ascending:false});
+  if(error)return;
+  directUnreadRows=data||[];
+  renderSidebarBadges();
+}
+function markSidebarThread(contact,legacyClient,direct,legacy){
+  if(!sidebarSeen)return;
+  for(const [key,rows] of [[`direct:${contact}`,direct],[`legacy:${legacyClient}`,legacy]]){
+    const seen=sidebarSeen.threads[key]||sidebarSeen.since;
+    const latest=rows.reduce((latest,row)=>Date.parse(row.created_at)>Date.parse(latest)?row.created_at:latest,seen);
+    if(latest!==seen)sidebarSeen.threads[key]=latest;
+  }
+  saveSidebarSeen();
+  renderSidebarBadges();
+}
+function go(sec){if(role==="staff"&&!["staff-workspace","files","time","chat","passwords","knowledge","outreach","account"].includes(sec))sec="staff-workspace";if(role==="client"&&["knowledge"].includes(sec))sec="overview";if(role!=="admin"&&sec==="outreach"&&role!=="staff")sec="overview";if(role!=="admin"&&["staff","clients","notes","email-history","notifications"].includes(sec))sec="overview";if(currentSection!==sec){if(currentSection==="chat")upgrades.stopDirectChat();window.scrollTo(0,0);document.querySelector(".main").scrollTop=0;}currentSection=sec;document.querySelectorAll(".section").forEach(x=>x.classList.add("hidden"));const section=$("section-"+sec);if(section)section.classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.section===sec));const title=$("page-title");if(title)title.textContent=sec==="time"?"Time Tracking":sec[0].toUpperCase()+sec.slice(1);document.querySelector(".sidebar").classList.remove("open");({overview:renderOverview,tasks:renderTasks,chat:()=>{upgrades.directChat(activeChatClient);activeChatClient=null;},knowledge:()=>upgrades.knowledgePage(),notifications:loadNotifications,files:()=>role==="staff"?refreshStaffSection("files",loadFiles,renderFiles):renderFiles(),passwords:()=>role==="staff"?refreshStaffSection("passwords",async()=>{},renderPasswords):renderPasswords(),invoices:renderInvoices,"email-history":renderEmailHistory,"email-key":()=>{},time:()=>role==="staff"?refreshStaffSection("time",loadTime,renderTime):renderTime(),clients:renderClients,notes:renderPrivateNotes,account:renderProfile,outreach:()=>upgrades.outreach(),staff:()=>upgrades.staff(),"staff-workspace":()=>upgrades.staffWorkspace()}[sec]||(()=>{}))();if(role!=="staff"||!["staff-workspace","files","time"].includes(sec))renderSidebarBadges(sec);}
 async function boot(){if(!supabase){$("login-msg").textContent="Supabase is not connected in config.js.";return}try{const {data}=await supabase.auth.getSession();session=data.session;if(!session){$("login-view").classList.remove("hidden");$("app-view").classList.add("hidden");return}const {data:p,error}=await supabase.from("profiles").select("*").eq("id",session.user.id).single();if(error||!p){await supabase.auth.signOut();$("login-msg").textContent="No portal profile is available for this account.";return}if((p.role==="staff"||cfg.BETA)?p.status!=="Active":p.status==="Archived"){await supabase.auth.signOut();$("login-msg").textContent="This client account has been archived. Please contact Haus Of Assistants.";return}me=p;role=p.role;$("login-view").classList.add("hidden");$("app-view").classList.remove("hidden");$("side-name").textContent=p.full_name||session.user.email;await renderAvatar(p);$("side-role").textContent=role==="admin"?"Administrator":role==="staff"?"Staff":"Client";$("portal-role-title").textContent=role==="admin"?"Admin Portal":role==="staff"?"Staff Portal":"Client Portal";$("top-company").textContent=p.company_name||"Haus Of Assistants";$("welcome-title").textContent=`Hi, ${p.full_name?.split(" ")[0]||"there"}.`;$("welcome-copy").textContent=role==="admin"?"Manage every client workspace, conversation, document, invoice and weekly time log from one place.":"Your tasks, messages, files, invoices and weekly support hours, all in one place.";const heroImg=$("portal-hero-image");if(heroImg){heroImg.src=role==="admin"?"brigette-about.jpg":"workspace-2.png";heroImg.alt=role==="admin"?"Brigette, founder of Haus Of Assistants":"Haus Of Assistants workspace";}$("clients-nav").style.display=role==="admin"?"flex":"none";document.querySelectorAll(".admin-only").forEach(x=>x.style.display=role==="admin"?"inline-block":"none");document.querySelector('[data-section="knowledge"]').hidden=role==="client";if(role==="staff"){document.querySelectorAll("#nav button[data-section]").forEach(button=>{button.style.display=["staff-workspace","files","time","chat","passwords","knowledge","outreach","account"].includes(button.dataset.section)?"flex":"none";});document.body.dataset.portalRole="staff";
 $("page-subtitle").textContent="Your assigned clients, files and time logs.";
 $("new-time-btn").style.display="inline-flex";
@@ -28,13 +105,13 @@ document.querySelector(".time-filters").style.display="flex";
 await loadClients();
 await Promise.all([loadTasks(),loadTime(),loadFiles()]);
 await loadPortalIdentities();
-go("staff-workspace");return;}if(role==="admin")setupNotificationUI();await loadAll();if(role==="admin")await loadNotifications();subscribeRealtime();go("overview")}catch(err){console.error(err);$("login-msg").textContent=err?.message||"The portal could not finish loading."}}
+initSidebarBadges();subscribeRealtime();go("staff-workspace");return;}if(role==="admin")setupNotificationUI();await loadAll();if(role==="admin")await loadNotifications();initSidebarBadges();subscribeRealtime();go("overview")}catch(err){console.error(err);$("login-msg").textContent=err?.message||"The portal could not finish loading."}}
 async function loadAll(){if(role==="admin")await loadClients();await Promise.all([loadTasks(),loadMessages(),loadFiles(),loadInvoices(),loadTime()]);await loadPortalIdentities();renderOverview();renderProfile()}
 async function loadPortalIdentities(){const ids=[me?.id,...clients.map(c=>c.id),...messages.map(x=>x.sender_id),...files.map(x=>x.uploaded_by),...timeLogs.map(x=>x.created_by),...tasks.map(x=>x.created_by),...invoices.map(x=>x.created_by)].filter(Boolean),unique=[...new Set(ids)];if(!unique.length)return;const {data,error}=await supabase.rpc("get_portal_identities",{user_ids:unique});if(error){console.error(error);return}portalIdentities=new Map();for(const p of data||[]){let avatar="default-avatar.svg";if(p.avatar_path){const s=await supabase.storage.from("avatars").createSignedUrl(p.avatar_path,3600);avatar=s.data?.signedUrl||avatar}portalIdentities.set(p.id,{...p,avatar})}if(me&&!portalIdentities.has(me.id))portalIdentities.set(me.id,{...me,avatar:"default-avatar.svg"})}
 function identityFor(uid){return portalIdentities.get(uid)||{full_name:"Haus Of Assistants",role:"admin",avatar:"default-avatar.svg"}}
 function identityBadge(uid,label){const p=identityFor(uid);return `<span class="identity-badge"><img src="${p.avatar}" alt=""><span>${esc(label||p.full_name||"User")}</span></span>`}
 async function loadClients(){if(role==="staff"){const {data,error}=await supabase.rpc("staff_client_labels");clients=data||[];if(error)flash(error.message);return;}const r=await supabase.from("profiles").select("*").eq("role","client").order("created_at",{ascending:false});clients=r.data||[]}
-async function loadTasks(){let q=supabase.from("tasks").select("*").order("created_at",{ascending:false});if(role==="client")q=q.eq("client_id",me.client_id);const r=await q;tasks=r.data||[];if(r.error)flash(r.error.message)}async function loadMessages(){let q=supabase.from("messages").select("*").order("created_at",{ascending:true});if(role!=="admin")q=q.eq("client_id",me.client_id);const r=await q;messages=r.data||[]}async function loadFiles(){let q=supabase.from("files").select("*").order("created_at",{ascending:false});if(role==="client")q=q.eq("client_id",me.client_id);const r=await q;files=r.data||[];if(r.error)flash(r.error.message)}async function loadInvoices(){let q=supabase.from("invoices").select("*").order("issue_date",{ascending:false});if(role!=="admin")q=q.eq("client_id",me.client_id);const r=await q;invoices=r.data||[]}async function loadTime(){let q=supabase.from("time_logs").select("*").order("work_date",{ascending:false});let qr=supabase.from("time_week_reports").select("*").order("week_start",{ascending:false});if(role==="client"){q=q.eq("client_id",me.client_id);qr=qr.eq("client_id",me.client_id)}const [a,b]=await Promise.all([q,qr]);timeLogs=(a.data||[]).sort((x,y)=>String(y.work_date||"").localeCompare(String(x.work_date||""))||String(y.start_time||"").localeCompare(String(x.start_time||""))||String(y.created_at||"").localeCompare(String(x.created_at||"")));timeReports=b.data||[]}
+async function loadTasks(){let q=supabase.from("tasks").select("*").order("created_at",{ascending:false});if(role==="client")q=q.eq("client_id",me.client_id);const r=await q;tasks=r.data||[];if(r.error)flash(r.error.message);else renderSidebarBadges(currentSection==="tasks"?"tasks":undefined)}async function loadMessages(){let q=supabase.from("messages").select("*").order("created_at",{ascending:true});if(role!=="admin")q=q.eq("client_id",me.client_id);const r=await q;messages=r.data||[];if(!r.error)renderSidebarBadges()}async function loadFiles(){let q=supabase.from("files").select("*").order("created_at",{ascending:false});if(role==="client")q=q.eq("client_id",me.client_id);const r=await q;files=r.data||[];if(r.error)flash(r.error.message);else renderSidebarBadges(currentSection)}async function loadInvoices(){let q=supabase.from("invoices").select("*").order("issue_date",{ascending:false});if(role!=="admin")q=q.eq("client_id",me.client_id);const r=await q;invoices=r.data||[];if(!r.error)renderSidebarBadges(currentSection)}async function loadTime(){let q=supabase.from("time_logs").select("*").order("work_date",{ascending:false});let qr=supabase.from("time_week_reports").select("*").order("week_start",{ascending:false});if(role==="client"){q=q.eq("client_id",me.client_id);qr=qr.eq("client_id",me.client_id)}const [a,b]=await Promise.all([q,qr]);timeLogs=(a.data||[]).sort((x,y)=>String(y.work_date||"").localeCompare(String(x.work_date||""))||String(y.start_time||"").localeCompare(String(x.start_time||""))||String(y.created_at||"").localeCompare(String(x.created_at||"")));timeReports=b.data||[];if(!a.error)renderSidebarBadges(currentSection)}
 function renderOverview(){queueMicrotask(()=>{
   for(const [id,label] of [["recent-tasks","Upcoming tasks"],["dashboard-invoices","Invoices"],["secondary-content","My clients"]]){
     if(id!=="secondary-content"||role==="admin")fitDashboardList($(id),label);
@@ -325,7 +402,7 @@ function setupNotificationUI(){
 async function loadNotifications(){if(role!=="admin")return;const r=await supabase.from("admin_notifications").select("*").order("created_at",{ascending:false}).limit(50);notifications=r.data||[];renderNotifications()}
 function renderNotifications(){if(role!=="admin"||!$("hoa-notify-list"))return;const unread=notifications.filter(n=>!n.is_read).length;$("hoa-notify-count").textContent=unread;$("hoa-notify-count").hidden=!unread;$("hoa-notify-list").innerHTML=notifications.map(n=>`<div class="hoa-note ${n.is_read?"":"unread"}" data-note="${n.id}" data-note-type="${esc(n.event_type)}" data-note-client="${esc(n.client_id)}"><strong>${esc(n.title)}</strong><div>${esc(n.body||"")}</div><small>${new Date(n.created_at).toLocaleString("en-AU")}</small><button class="hoa-note-delete" data-note-delete="${n.id}" aria-label="Delete notification">×</button></div>`).join("")||"<div class='muted small'>No notifications yet.</div>";document.querySelectorAll("[data-note]").forEach(x=>x.onclick=async e=>{if(e.target.closest("[data-note-delete]"))return;await supabase.from("admin_notifications").update({is_read:true}).eq("id",x.dataset.note);if(x.dataset.noteType==="message"){activeChatClient=x.dataset.noteClient;go("chat")}else if(x.dataset.noteType==="task")go("tasks");await loadNotifications()});document.querySelectorAll("[data-note-delete]").forEach(b=>{b.onclick=null;b.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation()});b.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();const id=b.getAttribute("data-note-delete");const r=await supabase.from("admin_notifications").delete().eq("id",id).select("id");if(r.error)return flash("Notification could not be deleted: "+r.error.message);notifications=notifications.filter(n=>String(n.id)!==String(id));renderNotifications();flash("Notification deleted.",true)})})}
 async function markAllNotificationsRead(){await supabase.from("admin_notifications").update({is_read:true}).eq("is_read",false);await loadNotifications()}async function deleteNotification(id){const r=await supabase.from("admin_notifications").delete().eq("id",id);if(r.error)return flash(r.error.message);await loadNotifications()}async function clearAllNotifications(){if(!notifications.length)return;if(!confirm("Clear all notifications? This only removes the alerts, not the original messages or tasks."))return;const ids=notifications.map(n=>n.id).filter(Boolean);if(!ids.length)return;const r=await supabase.from("admin_notifications").delete().in("id",ids).select("id");if(r.error)return flash("Notifications could not be cleared: "+r.error.message);notifications=[];renderNotifications();flash("All notifications cleared.",true)}
-function subscribeRealtime(){if(channel)supabase.removeChannel(channel);channel=supabase.channel("hoa-portal-"+me.id).on("postgres_changes",{event:"*",schema:"public",table:"messages"},async()=>{await loadMessages();renderOverview()}).on("postgres_changes",{event:"*",schema:"public",table:"tasks"},async()=>{await loadTasks();if(currentSection==="tasks")renderTasks();renderOverview()}).on("postgres_changes",{event:"*",schema:"public",table:"invoices"},async()=>{await loadInvoices();if(currentSection==="invoices")renderInvoices();renderOverview()}).on("postgres_changes",{event:"*",schema:"public",table:"files"},async()=>{await loadFiles();if(currentSection==="files")renderFiles()}).on("postgres_changes",{event:"*",schema:"public",table:"time_logs"},async()=>{await loadTime();if(currentSection==="time")renderTime();renderOverview()}).on("postgres_changes",{event:"*",schema:"public",table:"time_week_reports"},async()=>{await loadTime();if(currentSection==="time")renderTime()}).on("postgres_changes",{event:"INSERT",schema:"public",table:"admin_notifications"},async()=>{if(role==="admin")await loadNotifications()}).subscribe()}
+function subscribeRealtime(){if(channel)supabase.removeChannel(channel);channel=supabase.channel("hoa-portal-"+me.id).on("postgres_changes",{event:"*",schema:"public",table:"messages"},async()=>{await loadMessages();renderOverview()}).on("postgres_changes",{event:"*",schema:"public",table:"tasks"},async()=>{await loadTasks();if(currentSection==="tasks")renderTasks();if(currentSection==="staff-workspace")upgrades.staffWorkspace();else renderOverview()}).on("postgres_changes",{event:"*",schema:"public",table:"invoices"},async()=>{await loadInvoices();if(currentSection==="invoices")renderInvoices();renderOverview()}).on("postgres_changes",{event:"*",schema:"public",table:"files"},async()=>{await loadFiles();if(currentSection==="files")renderFiles()}).on("postgres_changes",{event:"*",schema:"public",table:"time_logs"},async()=>{await loadTime();if(currentSection==="time")renderTime();renderOverview()}).on("postgres_changes",{event:"*",schema:"public",table:"time_week_reports"},async()=>{await loadTime();if(currentSection==="time")renderTime()}).on("postgres_changes",{event:"INSERT",schema:"public",table:"admin_notifications"},async()=>{if(role==="admin")await loadNotifications()}).subscribe()}
 supabase?.auth.onAuthStateChange((_event,s)=>{session=s});
 
 function betaEmailPreview(email){
@@ -352,6 +429,8 @@ function invoiceActions(invoice,readOnly){
 
 const upgrades=setupUpgrades({
  $,esc,supabase,showModal,closeModal,flash,go,money:fmtMoney,
+ markSidebarThread,
+ markStaffWorkspaceViewed:()=>{if(currentSection==="staff-workspace")renderSidebarBadges("staff-workspace");},
  chatClients:()=>clients,
  chatSenderName:id=>identityFor(id)?.full_name,
  refreshChatUnread:async()=>{await loadMessages();renderOverview();},

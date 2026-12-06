@@ -674,3 +674,25 @@ body{font-size:13px}
 #invoice-draft-preview .table-actions{justify-content:space-between;align-items:center;margin-bottom:10px}
 #invoice-draft-preview h3{margin:0}
 #invoice-draft-preview .portal-preview-frame{display:block;width:100%;height:min(56vh,600px);border:1px solid var(--line);border-radius:12px}
+
+.sidebar-new-count {
+  margin-inline-start: auto;
+  flex: none;
+  min-width: 20px;
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: #4e6858;
+  color: white;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.app.sidebar-collapsed #nav button:has(.sidebar-new-count:not([hidden])) {
+  position: relative;
+}
+.app.sidebar-collapsed .sidebar-new-count {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+}
