@@ -130,9 +130,16 @@ async function previewInvoice(id){const i=invoices.find(x=>x.id===id);if(!i)retu
 function changeInvoiceStatus(id){
  const invoice=invoices.find(row=>row.id===id);
  if(!invoice||invoice.status==="Draft"||role!=="admin")return;
- showModal(`<h2>Invoice status</h2><form id="status-form"><label>Status<select name="status">${["Unpaid","Paid","Overdue","Partially Paid"].map(status=>`<option ${(status===invoice.status||(status==="Unpaid"&&invoice.status==="Outstanding"))?"selected":""}>${status}</option>`).join("")}</select></label><label id="beta-partial-paid" hidden>Amount paid (AUD)<input name="amount_paid" type="number" min="0.01" step=".01" value="${Number(invoice.amount_paid||0)}"></label><p id="invoice-status-message" role="status" hidden></p><button class="primary">Save status</button></form>`);
+ showModal(`<h2>Invoice status</h2><form id="status-form"><label>Status<select name="status">${["Unpaid","Paid","Overdue","Partially Paid"].map(status=>`<option ${(status===invoice.status||(status==="Unpaid"&&invoice.status==="Outstanding"))?"selected":""}>${status}</option>`).join("")}</select></label><label id="beta-partial-paid" hidden>Amount paid (AUD)<input name="amount_paid" type="number" min="0.01" step=".01" value="${Number(invoice.amount_paid)||""}" disabled></label><p id="invoice-status-message" role="status" hidden></p><button class="primary">Save status</button></form>`);
  const statusForm=$("status-form");
- const showPartial=()=>{$("beta-partial-paid").hidden=statusForm.elements.status.value!=="Partially Paid";};
+ const amountInput=statusForm.elements.amount_paid;
+ const showPartial=()=>{
+   const partial=statusForm.elements.status.value==="Partially Paid";
+   $("beta-partial-paid").hidden=!partial;
+   amountInput.disabled=!partial;
+   amountInput.required=partial;
+ };
+
  statusForm.elements.status.onchange=showPartial;showPartial();
  statusForm.onsubmit=async event=>{
    event.preventDefault();
