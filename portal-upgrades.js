@@ -247,7 +247,7 @@ export function setupUpgrades(ctx) {
      return boundary<0?`<div class="dashboard-event"><strong>${esc(text)}</strong></div>`:
        `<div class="dashboard-event"><strong>${esc(text.slice(0,boundary))}</strong><small class="muted">${esc(text.slice(boundary+3))}</small></div>`;
    };
-   const dailyTasks=tasks.filter(row=>row.status!=="Completed"&&row.due_date&&row.due_date<=today)
+   const dailyTasks=tasks.filter(row=>row.status!=="Completed"&&row.due_date===today)
      .map(row=>line(row.title+" · "+row.due_date));
    const agenda=cachedLeads.filter(row=>!["Converted","Closed"].includes(row.status));
    $("overview-upgrades").hidden=false;
