@@ -669,3 +669,8 @@ body{font-size:13px}
  .dashboard-list-overflow::-webkit-scrollbar-thumb{background:#89745f;border-radius:999px}
 }
 .dashboard-list-overflow:focus-visible{outline:2px solid #89745f;outline-offset:3px}
+
+#invoice-draft-preview{margin-top:18px}
+#invoice-draft-preview .table-actions{justify-content:space-between;align-items:center;margin-bottom:10px}
+#invoice-draft-preview h3{margin:0}
+#invoice-draft-preview .portal-preview-frame{display:block;width:100%;height:min(56vh,600px);border:1px solid var(--line);border-radius:12px}

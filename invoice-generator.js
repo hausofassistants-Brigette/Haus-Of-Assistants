@@ -121,8 +121,20 @@ export function setupInvoiceGenerator(context) {
       <div class="two-col"><label>Service period start<input name="start" type="date" required value="${esc(data.start)}"></label><label>Service period end<input name="end" type="date" required value="${esc(data.end)}"></label>
       <label>Issue date<input name="issue_date" required type="date" value="${esc(issue)}"></label><label>Due date<input name="due_date" required type="date" value="${esc(invoice?.due_date||threeBusinessDays(issue))}"></label></div>
       <div id="invoice-line-items"></div><button class="mini" type="button" id="invoice-add-item">+ Add line item</button>
-      <p id="invoice-total"></p><p class="muted small">GST $0.00 · AUD</p><div class="table-actions"><button class="primary" type="submit">Save private draft</button><button class="mini" type="submit" value="preview">Preview PDF</button></div></form>`);
+      <p id="invoice-total"></p><p class="muted small">GST $0.00 · AUD</p><div class="table-actions"><button class="primary" type="submit">Save private draft</button><button class="mini" type="submit" value="preview">Preview PDF</button></div>
+      <p id="invoice-preview-status" class="muted small" role="status" hidden></p>
+      <section id="invoice-draft-preview" aria-labelledby="invoice-draft-preview-title" hidden>
+        <div class="table-actions"><h3 id="invoice-draft-preview-title" tabindex="-1">Draft invoice preview</h3>
+        <a class="mini" id="invoice-open-preview" target="_blank" rel="noopener">Open PDF in new tab</a></div>
+        <iframe class="portal-preview-frame" title="Draft invoice PDF"></iframe>
+      </section></form>`);
     const form=$("invoice-generator-form");
+    const previewStatus=$("invoice-preview-status");
+    const preview=$("invoice-draft-preview");
+    const showPreviewStatus=message=>{
+      previewStatus.textContent=message;
+      previewStatus.hidden=false;
+    };
     const billing=()=>{
       const c=clients.find(client=>client.client_id===form.elements.client_id.value);
       return c?{company:c.company_name,contact:c.full_name,address:c.billing_address,email:c.email,phone:c.phone}:{};
@@ -156,27 +168,39 @@ export function setupInvoiceGenerator(context) {
     $("invoice-line-items").oninput=updateTotal;
     form.onsubmit=async event=>{
       event.preventDefault();
+      const previewButton=event.submitter?.value==="preview"?event.submitter:null;
+      const report=previewButton?showPreviewStatus:flash;
       const values=Object.fromEntries(new FormData(form));
-      if(values.end<values.start||values.due_date<values.issue_date) return flash("Check the service period and due date.");
+      if(values.end<values.start||values.due_date<values.issue_date) return report("Check the service period and due date.");
       const items=collect();
-      if(items.some(i=>!i.description))return flash("Enter a description for each line item.");
+      if(items.some(i=>!i.description))return report("Enter a description for each line item.");
       const invoiceNumber=values.invoice_number.trim();
-      if(!invoiceNumber)return flash("Enter an invoice number.");
+      if(!invoiceNumber)return report("Enter an invoice number.");
       const row={client_id:values.client_id,invoice_number:invoiceNumber,issue_date:values.issue_date,due_date:values.due_date,status:"Draft",
         created_by:context.session().user.id,amount:invoiceTotal(items),description:items.map(i=>i.description).join(", "),
         generated:{start:values.start,end:values.end,items,billing:billing()}};
-      if(event.submitter?.value==="preview") {
-        const state={...row,id:invoice?.id};
+      if(previewButton) {
+        previewButton.disabled=true;
+        preview.hidden=true;
+        showPreviewStatus("Preparing PDF…");
         try {
-          const doc=await buildInvoicePdf(state,await brand());
+          const doc=await buildInvoicePdf(row,await brand());
           if(!form.isConnected)return;
-          const prior=form.querySelector("iframe");
-          if(prior) prior.remove();
-          if(previewUrl) URL.revokeObjectURL(previewUrl);
+          if(previewUrl)URL.revokeObjectURL(previewUrl);
           previewUrl=URL.createObjectURL(doc.output("blob"));
-          const frame=document.createElement("iframe");
-          frame.className="portal-preview-frame";frame.title="Invoice PDF";frame.src=previewUrl;form.append(frame);
-        } catch(error) {flash(error.message);}
+          preview.querySelector("iframe").src=previewUrl;
+          preview.querySelector("a").href=previewUrl;
+          previewStatus.hidden=true;
+          preview.hidden=false;
+          const heading=preview.querySelector("h3");
+          heading.focus({preventScroll:true});
+          preview.scrollIntoView({block:"start"});
+        } catch (error) {
+          showPreviewStatus("Couldn’t preview this invoice. "+(error.message||"Please try again."));
+          previewStatus.scrollIntoView({block:"nearest"});
+        } finally {
+          previewButton.disabled=false;
+        }
         return;
       }
       event.submitter.disabled=true;
