@@ -355,8 +355,9 @@ export function setupUpgrades(ctx) {
        $("finish-staff-creation").onclick=guard(async()=>{closeModal();await staff();});
      });
    };
-   const [members,allocations]=await Promise.all([
-     get(table("profiles").select("*").eq("role","staff").order("full_name")),get(table("staff_allocations").select("*"))
+   const [members,allocations,chatPermissions]=await Promise.all([
+     get(table("profiles").select("*").eq("role","staff").order("full_name")),get(table("staff_allocations").select("*")),
+     get(table("staff_chat_permissions").select("staff_id,can_message_clients"))
    ]);
    const {tasks,timeLogs}=data();
    $("staff-list").innerHTML=members.map(person=>{
@@ -367,8 +368,12 @@ export function setupUpgrades(ctx) {
    $("staff-list").querySelectorAll("[data-staff-edit]").forEach(button=>button.onclick=()=>{
      const person=members.find(row=>row.id===button.dataset.staffEdit);
      const selected=new Set(allocations.filter(row=>row.staff_id===person.id).map(row=>row.client_id));
+     const canMessageClients=chatPermissions.find(row=>row.staff_id===person.id)?.can_message_clients??true;
      showModal(`<h2>${esc(person.full_name)}</h2><form id="staff-form">
-       <label>Status<select name="status"><option>Active</option><option ${person.status!=="Active"?"selected":""}>Paused</option></select></label><h3>Client allocations</h3>
+       <label>Status<select name="status"><option>Active</option><option ${person.status!=="Active"?"selected":""}>Paused</option></select></label>
+       <label><input type="checkbox" name="client-messaging" ${canMessageClients?"checked":""}> Can message clients</label>
+       <p class="muted small">Applies to assigned clients. Staff can still read conversations and message administrators.</p>
+       <h3>Client allocations</h3>
        ${data().clients.map(c=>`<label><input type="checkbox" name="client" value="${c.client_id}" ${selected.has(c.client_id)?"checked":""}> ${esc(label(c.client_id))}</label>`).join("")}
        <h3>Assigned tasks</h3><p class="muted small">Choose the tasks this staff member should see under each allocated client.</p>${tasks.map(t=>`<label><input type="checkbox" name="task" data-task-client="${t.client_id}" value="${t.id}" ${t.assigned_to===person.id?"checked":""} ${t.assigned_to&&t.assigned_to!==person.id?"disabled":""}> ${esc(t.title)}</label>`).join("")}
        <button class="primary">Save staff access</button></form>`);
@@ -376,7 +381,7 @@ export function setupUpgrades(ctx) {
        const clients=values.getAll("client");
        const selectedTasks=Array.from(form.querySelectorAll('[name=task]:checked:not(:disabled)'));
        if(selectedTasks.some(t=>!clients.includes(t.dataset.taskClient)))throw Error("Allocate the staff member to each selected task’s client first.");
-       await get(supabase.rpc("set_beta_staff_access",{person:person.id,new_status:values.get("status"),clients,assigned_tasks:selectedTasks.map(t=>t.value)}));
+       await get(supabase.rpc("save_staff_access_with_chat",{person:person.id,new_status:values.get("status"),clients,assigned_tasks:selectedTasks.map(t=>t.value),allow_client_messages:values.has("client-messaging")}));
        await activity("Updated staff access for "+person.full_name);
        closeModal();await ctx.reloadTasks();await staff();
      });
@@ -530,22 +535,25 @@ export function setupUpgrades(ctx) {
      ||contacts.find(contact=>contact.id===chatContact)||contacts[0];
    const markedClients=new Set();
    $("chat-content").innerHTML=`<div class="panel workspace-chat"><div id="direct-chat-contacts" aria-label="Chat contacts"></div><div class="chat-conversation"><h3 id="direct-chat-recipient"></h3><div id="direct-chat-thread" aria-live="polite"></div>
-     <form id="direct-chat-form"><label>Message<textarea name="body" rows="2" maxlength="4000" placeholder="Write a message…"></textarea></label><div class="chat-composer-actions"><button class="primary" type="submit">Send message</button></div></form></div></div>`;
+     <p id="direct-chat-restriction" class="muted small" hidden>Client messaging is turned off for your account. You can still read this conversation.</p><form id="direct-chat-form" hidden><label>Message<textarea name="body" rows="2" maxlength="4000" placeholder="Write a message…"></textarea></label><div class="chat-composer-actions"><button class="primary" type="submit">Send message</button></div></form></div></div>`;
    const contactsElement=$("direct-chat-contacts"),thread=$("direct-chat-thread"),form=$("direct-chat-form");
+   const restriction=$("direct-chat-restriction");
    async function loadThread(){
      if(request!==chatRequest||data().currentSection!=="chat"||!thread.isConnected)return;
      $("direct-chat-recipient").textContent=open?.full_name||"Chat";
      if(!open){thread.textContent="No available chat contacts.";form.hidden=true;return;}
      const target=open;
-     form.hidden=Boolean(target.readOnly);
-     const [direct,legacy]=await Promise.all([
+     const [direct,legacy,allowed]=await Promise.all([
        get(table("beta_direct_messages").select("sender_id,recipient_id,body,created_at")
          .or(`and(sender_id.eq.${me.id},recipient_id.eq.${target.id}),and(sender_id.eq.${target.id},recipient_id.eq.${me.id})`)
          .order("created_at",{ascending:false}).limit(100)),
        target.legacyClientId ? get(table("messages").select("sender_id,body,created_at")
-         .eq("client_id",target.legacyClientId).order("created_at")) : []
+         .eq("client_id",target.legacyClientId).order("created_at")) : [],
+       role==="staff"&&target.role==="client" ? get(supabase.rpc("staff_client_message_allowed",{recipient:target.id})) : true
      ]);
      if(request!==chatRequest||open!==target||!thread.isConnected||data().currentSection!=="chat")return;
+     form.hidden=Boolean(target.readOnly)||!allowed;
+     restriction.hidden=allowed;
      const term=$("chat-search").value.trim().toLowerCase();
      const matchesContact=[target.full_name,target.company_name,target.role].join(" ").toLowerCase().includes(term);
      const rows=[...direct,...legacy].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
@@ -568,7 +576,7 @@ export function setupUpgrades(ctx) {
        .map(contact=>`<button type="button" class="chat-contact" aria-pressed="${open?.id===contact.id}" data-chat-contact="${esc(contact.id)}"><strong>${esc(contact.full_name)}</strong><small>${esc(contact.readOnly?"Archived · read only":contact.role)}</small></button>`).join("")||"<p>No matching contacts.</p>";
      contactsElement.querySelectorAll("[data-chat-contact]").forEach(button=>button.onclick=guard(async()=>{
        open=contacts.find(contact=>contact.id===button.dataset.chatContact);
-       chatContact=open.id;form.reset();renderContacts();await loadThread();
+       chatContact=open.id;form.hidden=true;restriction.hidden=true;form.reset();renderContacts();await loadThread();
      }));
    }
    $("chat-search").oninput=guard(async()=>{renderContacts();await loadThread();});
@@ -580,7 +588,7 @@ export function setupUpgrades(ctx) {
    };
    bindForm("direct-chat-form",async(form,values)=>{
      const body=values.get("body").trim();
-     if(!open||open.readOnly||!body)return;
+     if(!open||open.readOnly||form.hidden||!body)return;
      await get(table("beta_direct_messages").insert({sender_id:me.id,recipient_id:open.id,body}));
      form.reset();
      await loadThread();
