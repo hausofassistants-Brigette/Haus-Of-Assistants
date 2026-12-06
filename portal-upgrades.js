@@ -217,6 +217,7 @@ export function setupUpgrades(ctx) {
    });
  }
 
+ let dailyTasksObserver;
  async function overview(){
    if(!admin())return;
    const [hubs,history]=await Promise.all([
@@ -246,6 +247,8 @@ export function setupUpgrades(ctx) {
      return boundary<0?`<div class="dashboard-event"><strong>${esc(text)}</strong></div>`:
        `<div class="dashboard-event"><strong>${esc(text.slice(0,boundary))}</strong><small class="muted">${esc(text.slice(boundary+3))}</small></div>`;
    };
+   const dailyTasks=tasks.filter(row=>row.status!=="Completed"&&row.due_date&&row.due_date<=today)
+     .map(row=>line(row.title+" · "+row.due_date));
    const agenda=cachedLeads.filter(row=>!["Converted","Closed"].includes(row.status));
    $("overview-upgrades").hidden=false;
    $("overview-upgrades").innerHTML=`<div class="panel workspace-quick"><div class="panel-head"><h3>Quick actions</h3></div><div class="table-actions"><button class="dashboard-button" data-quick="task">+ Task</button><button class="dashboard-button" data-quick="time">+ Time log</button><button class="dashboard-button" data-quick="lead">+ Lead</button><button class="dashboard-button" data-quick="invoices">Invoices</button><button class="dashboard-button" data-quick="finance">Finance &amp; Tax</button></div>
@@ -253,10 +256,24 @@ export function setupUpgrades(ctx) {
      <h3 class="workspace-subhead">Pinned clients</h3><div class="table-actions">${hubs.map(h=>`<button class="dashboard-button" data-open-hub="${h.client_id}">${esc(label(h.client_id))}</button>`).join("")||'<p class="muted">Pin a client from their knowledge hub.</p>'}</div></div>
      <div class="panel"><h3>Weekly client allocations</h3>${hours}</div>
      <div class="upgrade-grid">
-     ${list("Daily to-do list",tasks.filter(row=>row.status!=="Completed"&&row.due_date&&row.due_date<=today).map(row=>line(row.title+" · "+row.due_date)))}
+     <div class="panel"><h3 id="daily-tasks-heading">Daily to-do list</h3>
+       <div class="daily-tasks-list"${dailyTasks.length>10?' role="region" aria-labelledby="daily-tasks-heading" tabindex="0"':''}>${dailyTasks.join("")||'<p class="muted">Nothing scheduled.</p>'}</div>
+     </div>
      ${list("Follow-up reminders",agenda.filter(row=>row.follow_up).sort((a,b)=>a.follow_up.localeCompare(b.follow_up)).slice(0,8).map(row=>line(row.name+" · "+row.follow_up)))}
      ${list("Upcoming discovery calls",agenda.filter(row=>row.discovery_call&&new Date(row.discovery_call)>=new Date()).sort((a,b)=>a.discovery_call.localeCompare(b.discovery_call)).slice(0,8).map(row=>line(row.name+" · "+formatCall(row.discovery_call))))}
      ${list("Activity history",history.map(row=>line(row.action+" · "+formatCall(row.created_at))))}</div>`;
+   dailyTasksObserver?.disconnect();
+   const taskList=$("overview-upgrades").querySelector(".daily-tasks-list");
+   if(dailyTasks.length>10){
+     const visibleRows=Array.from(taskList.children).slice(0,10);
+     const fitRows=()=>{
+       const height=visibleRows.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0);
+       if(height)taskList.style.maxHeight=Math.ceil(height)+"px";
+     };
+     fitRows();
+     dailyTasksObserver=new ResizeObserver(fitRows);
+     visibleRows.forEach(row=>dailyTasksObserver.observe(row));
+   }
    $("overview-upgrades").querySelectorAll("[data-quick]").forEach(button=>button.onclick=()=>({
      task:()=>ctx.quick("task"),time:()=>ctx.quick("time"),lead:()=>editLead(),invoices:()=>ctx.go("invoices"),finance:()=>{location.href="finance-hub.html";}
    })[button.dataset.quick]());
