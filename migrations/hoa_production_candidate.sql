@@ -5,6 +5,23 @@ begin;
 alter table public.profiles add column if not exists billing_address text not null default '';
 alter table public.tasks add column if not exists completed_at timestamptz;
 alter table public.invoices add column if not exists generated jsonb, add column if not exists paid_at timestamptz;
+
+-- Keep existing invoice rows and their unknown historical payment dates intact.
+create function public.hoa_record_invoice_payment() returns trigger
+language plpgsql set search_path='' as $$
+begin
+  if new.status <> 'Paid' then
+    new.paid_at := null;
+  elsif tg_op = 'INSERT' then
+    new.paid_at := coalesce(new.paid_at, now());
+  elsif old.status is distinct from new.status then
+    new.paid_at := coalesce(new.paid_at, now());
+  end if;
+  return new;
+end;
+$$;
+create trigger hoa_record_invoice_payment before insert or update of status
+on public.invoices for each row execute function public.hoa_record_invoice_payment();
 alter table public.time_logs add column if not exists billing text not null default 'Included'
   check(billing in ('Included','Additional','Unbilled'));
 alter table public.time_week_reports add column if not exists snapshot jsonb;

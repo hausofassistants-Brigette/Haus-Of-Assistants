@@ -226,7 +226,10 @@ export function setupUpgrades(ctx) {
    ]);
    const {invoices,tasks,clients,timeLogs}=data();
    const today=brisbaneDate();
-   const received=(start)=>invoices.filter(i=>i.status==="Paid"&&i.paid_at&&inRange(brisbaneDate(new Date(i.paid_at)),start,today)).reduce((sum,i)=>sum+Number(i.amount),0);
+   const paidInvoices=invoices.filter(invoice=>invoice.status==="Paid");
+   const undatedPayments=paidInvoices.filter(invoice=>!invoice.paid_at);
+   const sumPayments=rows=>rows.reduce((sum,invoice)=>sum+Number(invoice.amount),0);
+   const received=start=>sumPayments(paidInvoices.filter(invoice=>invoice.paid_at&&inRange(brisbaneDate(new Date(invoice.paid_at)),start,today)));
    const hours=clients.map(client=>{
      const logs=timeLogs.filter(log=>log.client_id===client.client_id&&inRange(log.work_date,ctx.weekStart(),today));
      const total=logs.reduce((sum,row)=>sum+Number(row.minutes),0)/60;
@@ -246,7 +249,7 @@ export function setupUpgrades(ctx) {
    const agenda=cachedLeads.filter(row=>!["Converted","Closed"].includes(row.status));
    $("overview-upgrades").hidden=false;
    $("overview-upgrades").innerHTML=`<div class="panel workspace-quick"><div class="panel-head"><h3>Quick actions</h3></div><div class="table-actions"><button class="dashboard-button" data-quick="task">+ Task</button><button class="dashboard-button" data-quick="time">+ Time log</button><button class="dashboard-button" data-quick="lead">+ Lead</button><button class="dashboard-button" data-quick="invoices">Invoices</button><button class="dashboard-button" data-quick="finance">Finance &amp; Tax</button></div>
-     <div class="workspace-metrics"><div><span>Revenue this week</span><strong>${ctx.money(received(ctx.weekStart()))}</strong></div><div><span>Revenue this month</span><strong>${ctx.money(received(today.slice(0,7)+"-01"))}</strong></div></div>
+     <div class="workspace-metrics"><div><span>Revenue this week</span><strong>${ctx.money(received(ctx.weekStart()))}</strong></div><div><span>Revenue this month</span><strong>${ctx.money(received(today.slice(0,7)+"-01"))}</strong></div>${undatedPayments.length?`<div><span>Paid invoices without a payment date</span><strong>${ctx.money(sumPayments(undatedPayments))}</strong><small class="muted">${undatedPayments.length} invoices</small></div>`:""}</div>
      <h3 class="workspace-subhead">Pinned clients</h3><div class="table-actions">${hubs.map(h=>`<button class="dashboard-button" data-open-hub="${h.client_id}">${esc(label(h.client_id))}</button>`).join("")||'<p class="muted">Pin a client from their knowledge hub.</p>'}</div></div>
      <div class="panel"><h3>Weekly client allocations</h3>${hours}</div>
      <div class="upgrade-grid">
