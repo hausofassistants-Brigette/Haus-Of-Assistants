@@ -136,7 +136,11 @@ export function setupUpgrades(ctx) {
      <form id="client-hub-form"><div class="two-col">${field("package","Package",client.package_name)}${field("hours","Allocated weekly hours",client.hours_per_week,"number",true)}</div>
      ${field("billing_address","Billing address",client.billing_address)}
      <label><input type="checkbox" name="pinned" ${saved.pinned?"checked":""}> Pin client</label>
-     <details class="knowledge-block knowledge-reference"><summary>Knowledge hub</summary>${hubSections.map((label,i)=>textarea("hub-"+i,label,saved.details?.[label])).join("")}</details>
+     <details class="knowledge-block knowledge-reference"><summary>Knowledge hub</summary><div class="knowledge-fields">${hubSections.map((label,i)=>{
+       const value=esc(saved.details?.[label]??"");
+       return `<label class="knowledge-field"><span class="knowledge-field-title">${esc(label)}</span><span class="knowledge-field-input" data-note-text="${value}"><textarea name="hub-${i}" rows="3">
+${value}</textarea></span></label>`;
+     }).join("")}</div></details>
      <details class="knowledge-block knowledge-onboarding" open><summary>Onboarding · <strong id="onboarding-percent"></strong></summary><progress class="knowledge-progress" id="onboarding-progress" max="100" value="0" aria-label="Onboarding progress"></progress><div id="onboarding-checks"></div>
      <div class="table-actions"><input id="custom-checklist-item" placeholder="New checklist item"><button type="button" class="mini" id="add-checklist-item">Add item</button></div></details>
      <details class="knowledge-block knowledge-reports"><summary>Weekly performance reports</summary><p class="muted small">Automatic delivery is recorded as a preference. Delivery is disabled in beta.</p>
@@ -145,6 +149,11 @@ export function setupUpgrades(ctx) {
      <button class="primary">Save client hub</button></form>`;
    if(inline){if($("knowledge-client").value!==client.client_id)return;$("knowledge-content").innerHTML=`<div class="panel form-panel">${markup}</div>`;}
    else showModal("<h2>Knowledge &amp; onboarding</h2>"+markup);
+   $("client-hub-form").querySelector(".knowledge-fields").addEventListener("input",event=>{
+     if(event.target instanceof HTMLTextAreaElement){
+       event.target.parentElement.dataset.noteText=event.target.value;
+     }
+   });
    const percent=()=>{const complete=Math.round(checks.filter(row=>row.done).length/checks.length*100);$("onboarding-percent").textContent=complete+"%";$("onboarding-progress").value=complete;};
    function showChecks(){
      $("onboarding-checks").innerHTML=checks.map((row,i)=>`<label><input type="checkbox" data-onboard="${i}" ${row.done?"checked":""}> ${esc(row.name)}</label>`).join("");

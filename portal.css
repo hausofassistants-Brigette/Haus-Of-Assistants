@@ -713,3 +713,52 @@ body{font-size:13px}
   inset-block-start: 3px;
   inset-inline-end: 3px;
 }
+
+#client-hub-form .knowledge-fields {
+  display: grid;
+  gap: 18px;
+  margin-top: 16px;
+}
+#client-hub-form .knowledge-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+#client-hub-form .knowledge-field-title,
+#knowledge-content .knowledge-reference .upgrade-row > strong {
+  color: #365542;
+}
+#client-hub-form .knowledge-field-input {
+  display: grid;
+  min-width: 0;
+}
+/* The invisible grid cell measures wrapped text at the same width as the editor. */
+#client-hub-form .knowledge-field-input::after,
+#client-hub-form .knowledge-field-input > textarea {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 88px;
+  padding: 12px 14px;
+  border: 1px solid #dedacf;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#client-hub-form .knowledge-field-input::after {
+  content: attr(data-note-text) "\200b";
+  visibility: hidden;
+}
+#client-hub-form .knowledge-field-input > textarea {
+  align-self: stretch;
+  height: auto;
+  margin: 0;
+  background: #fffdf8;
+  color: #272820;
+  resize: none;
+}
