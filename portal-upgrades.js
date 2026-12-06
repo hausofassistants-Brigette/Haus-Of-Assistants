@@ -506,39 +506,69 @@ export function setupUpgrades(ctx) {
    $("modal-body").querySelectorAll("[data-staff-report]").forEach(button=>button.onclick=()=>ctx.downloadTimeReport(button.dataset.staffReport));
  }
 
- let chatContact="",chatTimer;
- async function directChat(){
+ let chatContact="",chatTimer,chatRequest=0;
+ async function directChat(selectedClientId){
    clearInterval(chatTimer);
-   const {me}=data();
+   const request=++chatRequest;
+   const {me,role}=data();
    const contacts=await get(supabase.rpc("beta_chat_contacts"));
-   if(data().currentSection!=="chat")return;
-   let open=contacts.find(contact=>contact.id===chatContact)||contacts[0];
+   if(role==="admin"){
+     for(const client of ctx.chatClients()){
+       const contact=contacts.find(row=>row.id===client.id);
+       if(contact)contact.legacyClientId=client.client_id;
+       else if(client.client_id)contacts.push({...client,legacyClientId:client.client_id,readOnly:true});
+     }
+   }
+   if(role==="client"){
+     const office=contacts.find(contact=>contact.role==="admin");
+     if(office)office.legacyClientId=me.client_id;
+   }
+   if(request!==chatRequest||data().currentSection!=="chat")return;
+   let open=contacts.find(contact=>selectedClientId&&contact.legacyClientId===selectedClientId)
+     ||contacts.find(contact=>contact.id===chatContact)||contacts[0];
+   const markedClients=new Set();
    $("chat-content").innerHTML=`<div class="panel workspace-chat"><div id="direct-chat-contacts" aria-label="Chat contacts"></div><div class="chat-conversation"><h3 id="direct-chat-recipient"></h3><div id="direct-chat-thread" aria-live="polite"></div>
      <form id="direct-chat-form"><label>Message<textarea name="body" rows="2" maxlength="4000" placeholder="Write a message…"></textarea></label><div class="chat-composer-actions"><button class="primary" type="submit">Send message</button></div></form></div></div>`;
    const contactsElement=$("direct-chat-contacts"),thread=$("direct-chat-thread"),form=$("direct-chat-form");
    async function loadThread(){
-     if(data().currentSection!=="chat"||!thread.isConnected){clearInterval(chatTimer);return;}
+     if(request!==chatRequest||data().currentSection!=="chat"||!thread.isConnected)return;
      $("direct-chat-recipient").textContent=open?.full_name||"Chat";
      if(!open){thread.textContent="No available chat contacts.";form.hidden=true;return;}
      const target=open;
-     const rows=await get(table("beta_direct_messages").select("sender_id,recipient_id,body,created_at")
-       .or(`and(sender_id.eq.${me.id},recipient_id.eq.${target.id}),and(sender_id.eq.${target.id},recipient_id.eq.${me.id})`)
-       .order("created_at",{ascending:false}).limit(100));
-     if(open!==target||!thread.isConnected||data().currentSection!=="chat")return;
-     const markup=rows.reverse().map(row=>`<article class="chat-message ${row.sender_id===me.id?"chat-message-own":""}"><small>${row.sender_id===me.id?"You":esc(target.full_name)} · ${esc(formatCall(row.created_at))}</small><p>${esc(row.body)}</p></article>`).join("")||"<p>No messages yet.</p>";
+     form.hidden=Boolean(target.readOnly);
+     const [direct,legacy]=await Promise.all([
+       get(table("beta_direct_messages").select("sender_id,recipient_id,body,created_at")
+         .or(`and(sender_id.eq.${me.id},recipient_id.eq.${target.id}),and(sender_id.eq.${target.id},recipient_id.eq.${me.id})`)
+         .order("created_at",{ascending:false}).limit(100)),
+       target.legacyClientId ? get(table("messages").select("sender_id,body,created_at")
+         .eq("client_id",target.legacyClientId).order("created_at")) : []
+     ]);
+     if(request!==chatRequest||open!==target||!thread.isConnected||data().currentSection!=="chat")return;
+     const term=$("chat-search").value.trim().toLowerCase();
+     const matchesContact=[target.full_name,target.company_name,target.role].join(" ").toLowerCase().includes(term);
+     const rows=[...direct,...legacy].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
+     const markup=rows.filter(row=>matchesContact||row.body.toLowerCase().includes(term)).map(row=>{
+       const own=row.sender_id===me.id;
+       const sender=own?"You":row.sender_id===target.id?target.full_name:ctx.chatSenderName(row.sender_id)||"Haus Of Assistants";
+       return `<article class="chat-message ${own?"chat-message-own":""}"><small>${esc(sender)} · ${esc(formatCall(row.created_at))}</small><p>${esc(row.body)}</p></article>`;
+     }).join("")||(term?"<p>No matching messages.</p>":"<p>No messages yet.</p>");
      if(thread.dataset.messageMarkup!==markup){thread.innerHTML=markup;thread.dataset.messageMarkup=markup;}
-     form.hidden=false;
+     if(target.legacyClientId&&!markedClients.has(target.legacyClientId)){
+       markedClients.add(target.legacyClientId);
+       const {error}=await supabase.rpc("mark_messages_read",{target_client_id:target.legacyClientId});
+       if(!error)await ctx.refreshChatUnread();
+     }
    }
    function renderContacts(){
      const term=$("chat-search").value.trim().toLowerCase();
-     contactsElement.innerHTML=contacts.filter(contact=>[contact.full_name,contact.company_name,contact.role].join(" ").toLowerCase().includes(term))
-       .map(contact=>`<button type="button" class="chat-contact" aria-pressed="${open?.id===contact.id}" data-chat-contact="${esc(contact.id)}"><strong>${esc(contact.full_name)}</strong><small>${esc(contact.role)}</small></button>`).join("")||"<p>No matching contacts.</p>";
+     contactsElement.innerHTML=contacts.filter(contact=>[contact.full_name,contact.company_name,contact.role].join(" ").toLowerCase().includes(term)||contact===open)
+       .map(contact=>`<button type="button" class="chat-contact" aria-pressed="${open?.id===contact.id}" data-chat-contact="${esc(contact.id)}"><strong>${esc(contact.full_name)}</strong><small>${esc(contact.readOnly?"Archived · read only":contact.role)}</small></button>`).join("")||"<p>No matching contacts.</p>";
      contactsElement.querySelectorAll("[data-chat-contact]").forEach(button=>button.onclick=guard(async()=>{
        open=contacts.find(contact=>contact.id===button.dataset.chatContact);
        chatContact=open.id;form.reset();renderContacts();await loadThread();
      }));
    }
-   $("chat-search").oninput=renderContacts;
+   $("chat-search").oninput=guard(async()=>{renderContacts();await loadThread();});
    form.elements.body.onkeydown=event=>{
      if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){
        event.preventDefault();
@@ -547,7 +577,7 @@ export function setupUpgrades(ctx) {
    };
    bindForm("direct-chat-form",async(form,values)=>{
      const body=values.get("body").trim();
-     if(!open||!body)return;
+     if(!open||open.readOnly||!body)return;
      await get(table("beta_direct_messages").insert({sender_id:me.id,recipient_id:open.id,body}));
      form.reset();
      await loadThread();
@@ -559,5 +589,5 @@ export function setupUpgrades(ctx) {
  $("portal-global-search").onclick=search;
 
  return {outreach:guard(outreach),overview:guard(overview),clientHub:guard(clientHub),knowledgePage:guard(knowledgePage),staff:guard(staff),
-   staffWorkspace:guard(staffWorkspace),directChat:guard(directChat),stopDirectChat:()=>clearInterval(chatTimer),descriptions:guard(descriptions),wireDescriptions:guard(wireDescriptions)};
+   staffWorkspace:guard(staffWorkspace),directChat:guard(directChat),stopDirectChat:()=>{chatRequest++;clearInterval(chatTimer);},descriptions:guard(descriptions),wireDescriptions:guard(wireDescriptions)};
 }
