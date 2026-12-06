@@ -804,3 +804,37 @@ body{font-size:13px}
 #client-hub-form #hub-performance {
   margin-top: 10px;
 }
+
+.knowledge-client-list {
+  display: grid;
+  gap: 12px;
+}
+.knowledge-client-card {
+  background: #fbf8f2;
+  border: 1px solid #ddd5c9;
+  border-radius: 14px;
+}
+.knowledge-client-card > summary {
+  cursor: pointer;
+  padding: 14px 16px;
+  color: #365542;
+}
+.knowledge-client-card > summary > span {
+  display: inline-grid;
+  gap: 4px;
+  vertical-align: middle;
+  margin-inline-start: 6px;
+  max-width: calc(100% - 24px);
+  overflow-wrap: anywhere;
+}
+.knowledge-client-card > summary small {
+  color: #655d52;
+}
+.knowledge-client-card[open] > summary {
+  background: #e9eee5;
+  border-bottom: 1px solid #ddd5c9;
+  border-radius: 13px 13px 0 0;
+}
+.knowledge-client-body {
+  padding: clamp(12px, 2vw, 22px);
+}

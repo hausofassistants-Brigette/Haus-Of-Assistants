@@ -110,25 +110,58 @@ export function setupUpgrades(ctx) {
    const role=data().role;
    if(!["admin","staff"].includes(role))return;
    const available=role==="admin"?data().clients:await get(supabase.rpc("staff_client_labels"));
-   const picker=$("knowledge-client"),content=$("knowledge-content"),previous=picker.value;
-   picker.innerHTML=clientOptions(previous,available);
+   const content=$("knowledge-content");
+   if(data().currentSection!=="knowledge")return;
    if(!available.length){content.innerHTML='<div class="panel">No clients available.</div>';return;}
-   const load=guard(async()=>{
-     const client=available.find(row=>row.client_id===picker.value)||available[0];
-     if(role==="admin")return clientHub(client,true);
-     const [shared]=await get(supabase.rpc("staff_client_knowledge",{wanted:client.client_id}));
-     if(picker.value!==client.client_id)return;
+   const clients=[...available].sort((a,b)=>(a.full_name||a.company_name||"").localeCompare(b.full_name||b.company_name||""));
+   content.innerHTML=`<div class="knowledge-client-list">${clients.map(client=>`
+     <details class="knowledge-client-card" data-knowledge-client="${esc(client.client_id)}">
+       <summary><span><strong>${esc(client.full_name||client.company_name||"Client")}</strong>
+       ${client.company_name&&client.full_name?`<small>${esc(client.company_name)}</small>`:""}</span></summary>
+       <div class="knowledge-client-body"></div>
+     </details>`).join("")}</div>`;
+   const cards=[...content.querySelectorAll("[data-knowledge-client]")];
+   let activeCard;
+   for(const card of cards)card.addEventListener("toggle",guard(async()=>{
+     if(!card.open||!card.isConnected)return;
+     const panel=card.querySelector(".knowledge-client-body");
+     if(activeCard===card&&panel.dataset.loaded)return;
+     for(const other of cards){
+       if(other===card)continue;
+       other.open=false;
+       const otherPanel=other.querySelector(".knowledge-client-body");
+       otherPanel.replaceChildren();
+       delete otherPanel.dataset.loaded;
+     }
+     activeCard=card;
+     const client=clients.find(row=>row.client_id===card.dataset.knowledgeClient);
+     const isCurrent=()=>card.isConnected&&card.open&&activeCard===card&&data().currentSection==="knowledge";
+     panel.innerHTML='<p class="muted" role="status">Loading client hub…</p>';
+     try{
+       if(role==="admin"){
+         await clientHub(client,panel,isCurrent);
+       }else{
+         const [shared]=await get(supabase.rpc("staff_client_knowledge",{wanted:client.client_id}));
+         if(!isCurrent())return;
+         renderSharedHub(panel,shared);
+       }
+       if(isCurrent())panel.dataset.loaded="true";
+     }catch(error){
+       if(isCurrent())panel.textContent="Couldn’t load this client hub. Close and reopen it to retry.";
+       throw error;
+     }
+   }));
+ }
+
+ function renderSharedHub(content,shared){
      const details=Object.entries(shared?.details||{}).filter(([,value])=>value);
      const items=shared?.checklist?.length?shared.checklist:checklist.map(name=>({name,done:false}));
      content.innerHTML=`<div class="two-col knowledge-columns"><section class="panel knowledge-reference"><h3>Knowledge hub</h3>
        ${details.map(([key,value])=>`<div class="upgrade-row"><strong>${esc(key)}</strong><p class="shared-note">${esc(value)}</p></div>`).join("")||'<p class="muted">No shared details yet.</p>'}</section>
        <section class="panel knowledge-onboarding"><h3>Onboarding</h3><progress class="knowledge-progress" aria-label="Onboarding progress" value="${items.filter(item=>item.done).length}" max="${items.length}"></progress>${items.map(item=>`<div class="knowledge-check-row"><span>${esc(item.name)}</span><small class="badge ${item.done?"active":""}">${item.done?"Complete":"To do"}</small></div>`).join("")}</section></div>`;
-   });
-   picker.onchange=load;
-   await load();
  }
 
- async function clientHub(client,inline=false){
+ async function clientHub(client,panel=null,isCurrent=()=>true){
    if(!admin()||!client)return;
    const saved=await get(table("client_hubs").select("*").eq("client_id",client.client_id).maybeSingle())||{};
    const checks=saved.checklist?.length?saved.checklist:checklist.map(name=>({name,done:false}));
@@ -147,7 +180,7 @@ ${value}</textarea></span></label>`;
      <label><input type="checkbox" name="automatic_reports" ${saved.automatic_reports?"checked":""}> Automatic weekly report delivery</label>
      <button type="button" class="mini" id="hub-performance">Open reports</button></details>
      <button class="primary">Save client hub</button></form>`;
-   if(inline){if($("knowledge-client").value!==client.client_id)return;$("knowledge-content").innerHTML=`<div class="panel form-panel">${markup}</div>`;}
+   if(panel){if(!isCurrent())return;panel.innerHTML=`<div class="form-panel">${markup}</div>`;}
    else showModal("<h2>Knowledge &amp; onboarding</h2>"+markup);
    $("client-hub-form").querySelector(".knowledge-fields").addEventListener("input",event=>{
      if(event.target instanceof HTMLTextAreaElement){
@@ -170,9 +203,9 @@ ${value}</textarea></span></label>`;
      await get(table("profiles").update({package_name:values.get("package"),hours_per_week:hours,billing_address:values.get("billing_address")}).eq("id",client.id));
      await get(table("client_hubs").upsert({client_id:client.client_id,details,checklist:checks,pinned:values.has("pinned"),automatic_reports:values.has("automatic_reports")}));
      await activity("Updated client hub for "+(client.company_name||client.full_name));
-     if(!inline)closeModal();
+     if(!panel)closeModal();
      await ctx.reloadClients();flash("Client knowledge and onboarding saved.",true);
-     if(inline&&data().currentSection==="knowledge")await knowledgePage();
+     if(panel&&isCurrent())await clientHub(data().clients.find(row=>row.client_id===client.client_id)||client,panel,isCurrent);
      await overview();
    });
  }
