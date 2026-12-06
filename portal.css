@@ -655,4 +655,12 @@ body{font-size:13px}
   }
 }
 
-.daily-tasks-list{overflow-y:auto}
+.dashboard-list-overflow{
+ align-content:start;
+ overflow-y:auto;
+ scrollbar-width:thin;
+ scrollbar-color:#89745f transparent;
+ border-inline-end:2px solid #cbbba8;
+ padding-inline-end:8px;
+}
+.dashboard-list-overflow:focus-visible{outline:2px solid #89745f;outline-offset:3px}

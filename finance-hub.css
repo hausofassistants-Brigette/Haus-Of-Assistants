@@ -55,3 +55,16 @@ body{font-size:13px}
 .finance-main :is(input,select,textarea,button,.finance-kpi,.finance-panel,.finance-hero,.finance-preview-pill),
 .finance-sidebar nav button{border-radius:11px}
 .finance-main :is(input,select,textarea){font-size:13px}
+
+#f-reporting-summary .finance-panel-head{flex-wrap:wrap;gap:16px}
+.finance-controls.finance-date-range{width:auto;grid-template-columns:repeat(2,minmax(0,10rem));margin:0;gap:12px!important}
+.finance-metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px;margin:16px 0}
+.finance-metric-grid>div{display:grid;gap:6px;padding:14px;border:1px solid var(--f-line);border-radius:12px;background:rgba(255,252,247,.58)}
+.finance-metric-grid span,.finance-subhead{color:var(--f-muted);font-size:.85rem}
+.finance-metric-grid strong{color:var(--f-ink);font-size:1.1rem}
+.finance-subhead{margin:24px 0 6px}
+.finance-client-row{display:flex;justify-content:space-between;gap:16px;padding:11px 2px;border-bottom:1px solid var(--f-line)}
+.finance-client-row span{min-width:0;overflow-wrap:anywhere}
+.finance-client-row strong{flex:none}
+.finance-usage-status:not(:empty){grid-column:1/-1}
+#f-recent .dashboard-list-overflow thead{position:sticky;top:0;z-index:1;background:var(--f-cream)}

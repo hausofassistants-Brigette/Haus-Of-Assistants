@@ -1,3 +1,4 @@
+import { fitDashboardList } from "./dashboard-scroll.js";
 import { jsPDF } from "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm";
 
 const leadStatuses=["New engagement","Responded","Active conversation","Follow-up","Call offered","Call booked","Converted","Closed"];
@@ -217,12 +218,11 @@ export function setupUpgrades(ctx) {
    });
  }
 
- let dailyTasksObserver;
  async function overview(){
    if(!admin())return;
    const [hubs,history]=await Promise.all([
      get(table("client_hubs").select("client_id,pinned").eq("pinned",true)),
-     get(table("activity_history").select("*").order("created_at",{ascending:false}).limit(10)),
+     get(table("activity_history").select("*").order("created_at",{ascending:false})),
      loadLeads()
    ]);
    const {invoices,tasks,clients,timeLogs}=data();
@@ -241,7 +241,7 @@ export function setupUpgrades(ctx) {
      const additional=logs.filter(row=>row.billing==="Additional").reduce((sum,row)=>sum+Number(row.minutes),0)/60;
      return `<div class="upgrade-row"><strong>${esc(label(client.client_id))}</strong><progress value="${Math.min(100,percent)}" max="100"></progress><small class="muted">${total.toFixed(2)}h used · ${Math.max(0,allocated-total).toFixed(2)}h remaining · ${Math.max(additional,total-allocated,0).toFixed(2)}h additional · ${unbilled.toFixed(2)}h unbilled${advisory?" · "+advisory:""}</small></div>`;
    }).join("");
-   const list=(head,rows)=>`<div class="panel"><h3>${head}</h3>${rows.join("")||'<p class="muted">Nothing scheduled.</p>'}</div>`;
+   const list=(head,rows)=>`<div class="panel"><h3>${head}</h3><div data-dashboard-list="${head}">${rows.join("")||'<p class="muted">Nothing scheduled.</p>'}</div></div>`;
    const line=text=>{
      const boundary=text.lastIndexOf(" · ");
      return boundary<0?`<div class="dashboard-event"><strong>${esc(text)}</strong></div>`:
@@ -254,26 +254,15 @@ export function setupUpgrades(ctx) {
    $("overview-upgrades").innerHTML=`<div class="panel workspace-quick"><div class="panel-head"><h3>Quick actions</h3></div><div class="table-actions"><button class="dashboard-button" data-quick="task">+ Task</button><button class="dashboard-button" data-quick="time">+ Time log</button><button class="dashboard-button" data-quick="lead">+ Lead</button><button class="dashboard-button" data-quick="invoices">Invoices</button><button class="dashboard-button" data-quick="finance">Finance &amp; Tax</button></div>
      <div class="workspace-metrics"><div><span>Revenue this week</span><strong>${ctx.money(received(ctx.weekStart()))}</strong></div><div><span>Revenue this month</span><strong>${ctx.money(received(today.slice(0,7)+"-01"))}</strong></div>${undatedPayments.length?`<div><span>Paid invoices without a payment date</span><strong>${ctx.money(sumPayments(undatedPayments))}</strong><small class="muted">${undatedPayments.length} invoices</small></div>`:""}</div>
      <h3 class="workspace-subhead">Pinned clients</h3><div class="table-actions">${hubs.map(h=>`<button class="dashboard-button" data-open-hub="${h.client_id}">${esc(label(h.client_id))}</button>`).join("")||'<p class="muted">Pin a client from their knowledge hub.</p>'}</div></div>
-     <div class="panel"><h3>Weekly client allocations</h3>${hours}</div>
+     <div class="panel"><h3>Weekly client allocations</h3><div data-dashboard-list="Weekly client allocations">${hours}</div></div>
      <div class="upgrade-grid">
      <div class="panel"><h3 id="daily-tasks-heading">Daily to-do list</h3>
-       <div class="daily-tasks-list"${dailyTasks.length>10?' role="region" aria-labelledby="daily-tasks-heading" tabindex="0"':''}>${dailyTasks.join("")||'<p class="muted">Nothing scheduled.</p>'}</div>
+       <div data-dashboard-list="Daily to-do list">${dailyTasks.join("")||'<p class="muted">Nothing scheduled.</p>'}</div>
      </div>
-     ${list("Follow-up reminders",agenda.filter(row=>row.follow_up).sort((a,b)=>a.follow_up.localeCompare(b.follow_up)).slice(0,8).map(row=>line(row.name+" · "+row.follow_up)))}
-     ${list("Upcoming discovery calls",agenda.filter(row=>row.discovery_call&&new Date(row.discovery_call)>=new Date()).sort((a,b)=>a.discovery_call.localeCompare(b.discovery_call)).slice(0,8).map(row=>line(row.name+" · "+formatCall(row.discovery_call))))}
+     ${list("Follow-up reminders",agenda.filter(row=>row.follow_up).sort((a,b)=>a.follow_up.localeCompare(b.follow_up)).map(row=>line(row.name+" · "+row.follow_up)))}
+     ${list("Upcoming discovery calls",agenda.filter(row=>row.discovery_call&&new Date(row.discovery_call)>=new Date()).sort((a,b)=>a.discovery_call.localeCompare(b.discovery_call)).map(row=>line(row.name+" · "+formatCall(row.discovery_call))))}
      ${list("Activity history",history.map(row=>line(row.action+" · "+formatCall(row.created_at))))}</div>`;
-   dailyTasksObserver?.disconnect();
-   const taskList=$("overview-upgrades").querySelector(".daily-tasks-list");
-   if(dailyTasks.length>10){
-     const visibleRows=Array.from(taskList.children).slice(0,10);
-     const fitRows=()=>{
-       const height=visibleRows.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0);
-       if(height)taskList.style.maxHeight=Math.ceil(height)+"px";
-     };
-     fitRows();
-     dailyTasksObserver=new ResizeObserver(fitRows);
-     visibleRows.forEach(row=>dailyTasksObserver.observe(row));
-   }
+   $("overview-upgrades").querySelectorAll("[data-dashboard-list]").forEach(list=>fitDashboardList(list,list.dataset.dashboardList));
    $("overview-upgrades").querySelectorAll("[data-quick]").forEach(button=>button.onclick=()=>({
      task:()=>ctx.quick("task"),time:()=>ctx.quick("time"),lead:()=>editLead(),invoices:()=>ctx.go("invoices"),finance:()=>{location.href="finance-hub.html";}
    })[button.dataset.quick]());
@@ -421,22 +410,23 @@ export function setupUpgrades(ctx) {
    </div>`;
    workspace.innerHTML=`<section class="panel dashboard-secondary">
      <div class="panel-head"><h3>My clients</h3></div>
-     ${allowed.map(client=>{
+     <div data-dashboard-list="My clients">${allowed.map(client=>{
        const name=clientName(client.client_id);
        return `<div class="client-dash"><span class="client-dot">${esc(name.slice(0,2).toUpperCase())}</span><div><strong>${esc(name)}</strong><small>${esc(client.full_name)}</small></div>
          <button type="button" class="text-btn" data-staff-client="${esc(client.client_id)}">Open</button></div>`;
-     }).join("")||'<p class="muted small">No clients assigned yet.</p>'}
+     }).join("")||'<p class="muted small">No clients assigned yet.</p>'}</div>
    </section>
    <section class="panel time-dashboard"><div class="panel-head"><h3>This week’s time tracking</h3><button class="text-btn" data-staff-jump="time">View all</button></div>
      <div class="staff-time-total"><strong>${(weeklyMinutes/60).toFixed(1)}h</strong><span class="muted small">My time logged</span></div>
-     ${weeklyLogs.slice(0,3).map(log=>`<div class="dashboard-event"><strong>${esc(log.description)}</strong><small class="muted">${esc(clientName(log.client_id))} · ${esc(prettyDate(log.work_date))} · ${Number(log.minutes)} min</small></div>`).join("")||'<p class="muted small">No time logged this week.</p>'}
+     <div data-dashboard-list="This week’s time tracking">${weeklyLogs.map(log=>`<div class="dashboard-event"><strong>${esc(log.description)}</strong><small class="muted">${esc(clientName(log.client_id))} · ${esc(prettyDate(log.work_date))} · ${Number(log.minutes)} min</small></div>`).join("")||'<p class="muted small">No time logged this week.</p>'}</div>
    </section>
    <section class="panel"><div class="panel-head"><h3>Upcoming tasks</h3></div>
-     ${openTasks.slice(0,5).map(task=>`<div class="dash-task"><span class="task-check" aria-hidden="true"></span><div><strong>${esc(task.title)}</strong><small>${esc(clientName(task.client_id))}</small></div><span class="due-pill">${esc(prettyDate(task.due_date))}</span></div>`).join("")||'<p class="muted small">No open tasks assigned to you.</p>'}
+     <div data-dashboard-list="Upcoming tasks">${openTasks.map(task=>`<div class="dash-task"><span class="task-check" aria-hidden="true"></span><div><strong>${esc(task.title)}</strong><small>${esc(clientName(task.client_id))}</small></div><span class="due-pill">${esc(prettyDate(task.due_date))}</span></div>`).join("")||'<p class="muted small">No open tasks assigned to you.</p>'}</div>
    </section>
    <section class="panel"><div class="panel-head"><h3>Quick actions</h3></div>
      <div class="table-actions staff-quick-actions"><button id="staff-log" class="dashboard-button" ${allowed.length?"":"disabled"}>+ Add time log</button><button class="dashboard-button" data-staff-jump="files">Files</button><button class="dashboard-button" data-staff-jump="knowledge">Knowledge &amp; Onboarding</button><button class="dashboard-button" data-staff-jump="chat">Chat</button></div>
    </section>`;
+   workspace.querySelectorAll("[data-dashboard-list]").forEach(list=>fitDashboardList(list,list.dataset.dashboardList));
    workspace.querySelectorAll("[data-staff-jump]").forEach(button=>button.onclick=()=>ctx.go(button.dataset.staffJump));
    function openTimeLog(clientId=""){
      showModal(`<h2>Add staff time log</h2><form id="staff-log-form">${clientSelect(clientId,allowed)}${field("work_date","Date",brisbaneDate(),"date",true)}

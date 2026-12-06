@@ -1,3 +1,4 @@
+import { fitDashboardList } from "./dashboard-scroll.js";
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const cfg=window.HOA_CONFIG||{},login=document.getElementById("finance-login"),app=document.getElementById("finance-app");
 const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat("en-AU",{style:"currency",currency:"AUD"}).format(Number(n||0)),escape=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -28,7 +29,9 @@ $("f-export-profit").onclick=()=>{const invoiceTotal=currentRows.reduce((s,i)=>s
 }
 function view(){const year=Number($("f-year").value),{start,end}=reportingDates();currentRows=invoices.filter(i=>i.issue_date>=start&&i.issue_date<=end);renderReporting(start,end);let total=0,paid=0;
 const rows=currentRows.map(i=>{const a=Number(i.amount||0),p=invoicePaid(i);total+=a;paid+=p;return "<tr><td><strong>"+escape(i.invoice_number||i.id)+"</strong></td><td>"+escape(i.issue_date)+"</td><td>"+escape(i.status)+"</td><td>"+fmt(a)+"</td><td>"+fmt(p)+"</td><td>"+fmt(Math.max(0,a-p))+"</td></tr>"});
-$("f-rows").innerHTML=rows.join("")||"<tr><td colspan='6'>No invoices in this financial year.</td></tr>";$("f-recent").innerHTML='<div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>Invoice</th><th>Issued</th><th>Status</th><th>Total</th><th>Recorded paid</th><th>Remaining</th></tr></thead><tbody>'+ (rows.slice(0,5).join("")||"<tr><td colspan='6'>No invoices yet.</td></tr>")+"</tbody></table></div>";
+$("f-rows").innerHTML=rows.join("")||"<tr><td colspan='6'>No invoices in this financial year.</td></tr>";$("f-recent").innerHTML='<div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>Invoice</th><th>Issued</th><th>Status</th><th>Total</th><th>Recorded paid</th><th>Remaining</th></tr></thead><tbody>'+ (rows.join("")||"<tr><td colspan='6'>No invoices yet.</td></tr>")+"</tbody></table></div>";
+const recentInvoices=$("f-recent").firstElementChild;
+fitDashboardList(recentInvoices,"Recent invoices",recentInvoices.querySelectorAll("tbody tr"));
 $("f-turnover-value").textContent=fmt(total);$("f-turnover-remaining").textContent=fmt(Math.max(0,75000-total));const turnoverPercent=Math.min(100,Math.max(0,total/75000*100));$("f-turnover-percent").textContent=turnoverPercent.toFixed(1)+"%";$("f-turnover-bar").style.width=turnoverPercent+"%";const outstanding=Math.max(0,total-paid),rate=Math.max(0,Math.min(70,Number($("f-rate").value)||0)),reserve=paid*rate/100;
 for(const [id,value] of Object.entries({"f-invoiced":total,"f-paid":paid,"f-outstanding":outstanding,"f-reserve":reserve,"f-income-total":total,"f-income-paid":paid,"f-income-due":outstanding,"f-tax-large":reserve,"f-cash-in":paid,"f-cash-due":outstanding}))$(id).textContent=fmt(value);
 const cashExpenses=expenseRows(),cashOut=cashExpenses.reduce((s,x)=>s+Number(x.amount||0),0);
@@ -55,13 +58,23 @@ function renderReporting(start,end){
  const revenue=(start,end,rows=invoices)=>rows.filter(i=>paidDate(i)>=start&&paidDate(i)<=end).reduce((sum,i)=>sum+invoicePaid(i),0);
  const paid=revenue(start,end),cost=expenseRows().reduce((sum,e)=>sum+Number(e.amount),0);
  const hours=financeLogs.filter(log=>log.work_date>=start&&log.work_date<=end).reduce((sum,l)=>sum+Number(l.minutes)/60,0);
- $("f-period-summary").textContent="Received this week "+fmt(revenue(week,today))+" · This month "+fmt(revenue(month,today))+" · Selected financial year "+fmt(revenue(year+"-07-01",(year+1)+"-06-30"));
- $("f-net-summary").textContent="Selected dates · Revenue "+fmt(paid)+" · Expenses "+fmt(cost)+" · Profit "+fmt(paid-cost)+" · Effective hourly revenue "+(hours?fmt(paid/hours):"—");
- $("f-client-breakdown").innerHTML=financeClients.map(client=>{
+ const metrics=(values)=>values.map(([label,value])=>`<div><span>${label}</span><strong>${value}</strong></div>`).join("");
+ $("f-period-summary").innerHTML=metrics([
+   ["Received this week",fmt(revenue(week,today))],
+   ["Received this month",fmt(revenue(month,today))],
+   ["Selected financial year",fmt(revenue(year+"-07-01",(year+1)+"-06-30"))]
+ ]);
+ $("f-net-summary").innerHTML=metrics([
+   ["Revenue",fmt(paid)],["Expenses",fmt(cost)],["Profit",fmt(paid-cost)],
+   ["Effective hourly revenue",hours?fmt(paid/hours):"—"]
+ ]);
+ const breakdown=$("f-client-breakdown");
+ breakdown.innerHTML=financeClients.map(client=>{
    const label=escape(client.company_name||client.full_name);
    const clientInvoices=invoices.filter(i=>i.client_id===client.client_id);
-   return "<p>"+label+" · "+fmt(revenue(start,end,clientInvoices))+" received</p>";
- }).join("");
+   return `<div class="finance-client-row"><span>${label}</span><strong>${fmt(revenue(start,end,clientInvoices))}</strong></div>`;
+ }).join("")||'<p class="finance-muted">No clients.</p>';
+ fitDashboardList(breakdown,"Revenue by client");
 }
 async function setupReporting(){
  const [clients,logs,settings]=await Promise.all([
