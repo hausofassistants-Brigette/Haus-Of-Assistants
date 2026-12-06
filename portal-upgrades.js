@@ -337,26 +337,42 @@ ${value}</textarea></span></label>`;
    input.oninput=()=>{clearTimeout(timer);timer=setTimeout(render,250);};
    input.focus();
  }
+ const descriptionFields=(row={})=>`<label>Heading<input name="heading" value="${esc(row.heading||"")}" maxlength="100" required></label>
+   <label>Message<textarea name="description" rows="4" required>
+${esc(row.description||"")}</textarea></label>`;
+ const descriptionValues=values=>{
+   const heading=values.get("heading").trim(),description=values.get("description").trim();
+   if(!heading||!description)throw Error("Enter a heading and a message.");
+   return {heading,description};
+ };
+ const savedDescriptions=async()=>{
+   const rows=await get(table("saved_time_descriptions").select("*").order("description"));
+   return rows.sort((a,b)=>(a.heading||a.description).localeCompare(b.heading||b.description));
+ };
  async function descriptions(){
    if(!admin())return;
-   const rows=await get(table("saved_time_descriptions").select("*").order("description"));
+   const rows=await savedDescriptions();
    if(data().currentSection!=="time")return;
    $("saved-time-description-section").innerHTML=`<section class="client-section template-library">
      <div class="section-head"><div><div class="eyebrow">Time Tracking</div><h2>Saved descriptions</h2><p class="muted small">Copy a description or select it when adding a time log.</p></div></div>
      <div id="saved-description-rows" class="dashboard-panels template-card-grid">${rows.map((row,index)=>`<article class="panel template-card">
-       <h3>Saved description ${index+1}</h3><p class="muted small shared-note">${esc(row.description)}</p>
+       <h3>${esc(row.heading||"Saved description "+(index+1))}</h3><p class="muted small shared-note">${esc(row.description)}</p>
        <div class="table-actions"><button class="dashboard-button" type="button" data-copy-template="${row.id}">Copy</button><button class="dashboard-button" type="button" data-edit-template="${row.id}">Edit</button><button class="mini danger" type="button" data-delete-template="${row.id}">Delete</button></div></article>`).join("")||'<p class="muted">No saved descriptions yet.</p>'}</div>
-     <form id="description-form" class="template-add-form">${field("description","New description","","text",true)}<button class="dashboard-button">Add description</button></form></section>`;
+     <form id="description-form" class="template-add-form">${descriptionFields()}<button class="dashboard-button">Add description</button></form></section>`;
    $("saved-description-rows").querySelectorAll("[data-copy-template]").forEach(button=>button.onclick=guard(async()=>{
      const row=rows.find(item=>item.id===button.dataset.copyTemplate);
      await navigator.clipboard.writeText(row.description);
      button.textContent="Copied";
    }));
-   bindForm("description-form",async (_form,values)=>{const description=values.get("description").trim();if(!description)return;await get(table("saved_time_descriptions").insert({description}));await descriptions();});
+   bindForm("description-form",async (_form,values)=>{await get(table("saved_time_descriptions").insert(descriptionValues(values)));await descriptions();});
    $("saved-description-rows").querySelectorAll("[data-edit-template]").forEach(button=>button.onclick=guard(async()=>{
      const row=rows.find(item=>item.id===button.dataset.editTemplate);
-     const description=prompt("Edit saved description",row.description)?.trim();
-     if(description){await get(table("saved_time_descriptions").update({description}).eq("id",row.id));await descriptions();}
+     showModal(`<h2>Edit saved description</h2><form id="edit-description-form" class="template-add-form">${descriptionFields(row)}<button class="primary">Save description</button></form>`);
+     bindForm("edit-description-form",async (_form,values)=>{
+       await get(table("saved_time_descriptions").update(descriptionValues(values)).eq("id",row.id));
+       closeModal();
+       await descriptions();
+     });
    }));
    $("saved-description-rows").querySelectorAll("[data-delete-template]").forEach(button=>button.onclick=guard(async()=>{
      if(confirm("Delete this saved description?")){await get(table("saved_time_descriptions").delete().eq("id",button.dataset.deleteTemplate));await descriptions();}
@@ -364,11 +380,11 @@ ${value}</textarea></span></label>`;
  }
  async function wireDescriptions(form){
    if(!admin()||!form)return;
-   const rows=await get(table("saved_time_descriptions").select("*").order("description"));
+   const rows=await savedDescriptions();
    if(!form.isConnected||!rows.length)return;
    const picker=document.createElement("select");
    picker.setAttribute("aria-label","Saved time description");
-   picker.innerHTML='<option value="">Use saved description</option>'+rows.map((row,i)=>`<option value="${i}">${esc(row.description)}</option>`).join("");
+   picker.innerHTML='<option value="">Use saved description</option>'+rows.map((row,i)=>`<option value="${i}">${esc(row.heading||row.description)}</option>`).join("");
    picker.onchange=()=>{if(picker.value!=="")$("t-desc").value=rows[Number(picker.value)].description;};
    $("t-desc").before(picker);
  }

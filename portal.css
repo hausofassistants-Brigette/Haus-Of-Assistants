@@ -551,9 +551,11 @@ body[data-portal-role="staff"] #section-time .time-summary{grid-template-columns
 .template-card{display:flex;flex-direction:column;gap:8px}
 .template-card h3,.template-card p{margin:0}
 .template-card .table-actions{margin-top:auto}
-.template-add-form{display:flex;align-items:end;gap:12px;margin-top:18px}
-.template-add-form label{display:grid;gap:5px;flex:1}
-@media(max-width:650px){#overview-upgrades .upgrade-grid{grid-template-columns:1fr}.template-add-form{align-items:stretch;flex-direction:column}}
+.template-add-form{display:grid;gap:12px;margin-top:18px;align-items:stretch}
+.template-add-form label{display:grid;gap:5px}
+.template-add-form textarea{width:100%;min-height:96px;resize:vertical}
+.template-add-form button{justify-self:start}
+@media(max-width:650px){#overview-upgrades .upgrade-grid{grid-template-columns:1fr}}
 
 /* Use simple full-width dashboard rows when a card has no icon column. */
 .dashboard-event{display:grid;gap:4px;min-width:0;padding:10px 0;border-bottom:1px solid var(--line,#e6ddd2)}
