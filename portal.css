@@ -762,3 +762,45 @@ body{font-size:13px}
   color: #272820;
   resize: none;
 }
+
+#client-hub-form :is(.knowledge-onboarding, .knowledge-reports)[open] {
+  padding-bottom: 18px;
+}
+#client-hub-form .knowledge-onboarding > summary {
+  color: #365542;
+}
+#client-hub-form .knowledge-reports > summary {
+  color: #594b3d;
+}
+#client-hub-form .knowledge-onboarding .knowledge-progress {
+  margin: 18px 0 14px;
+  border: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #e0e8df;
+}
+#client-hub-form #onboarding-checks {
+  gap: 0;
+}
+#client-hub-form :is(#onboarding-checks, .knowledge-reports) label {
+  min-height: 34px;
+  padding-block: 5px;
+  color: #4e5148;
+  font-weight: 500;
+  line-height: 1.45;
+}
+#client-hub-form :is(#onboarding-checks, .knowledge-reports) input[type="checkbox"] {
+  accent-color: #566f5f;
+}
+#client-hub-form .knowledge-onboarding .table-actions {
+  margin-top: 14px;
+  gap: 8px;
+}
+#client-hub-form .knowledge-reports > p {
+  margin: 16px 0 8px;
+  color: #655d52;
+  line-height: 1.5;
+}
+#client-hub-form #hub-performance {
+  margin-top: 10px;
+}
