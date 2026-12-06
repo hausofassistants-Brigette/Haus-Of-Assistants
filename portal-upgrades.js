@@ -538,7 +538,7 @@ export function setupUpgrades(ctx) {
      <p id="direct-chat-restriction" class="muted small" hidden>Client messaging is turned off for your account. You can still read this conversation.</p><form id="direct-chat-form" hidden><label>Message<textarea name="body" rows="2" maxlength="4000" placeholder="Write a message…"></textarea></label><div class="chat-composer-actions"><button class="primary" type="submit">Send message</button></div></form></div></div>`;
    const contactsElement=$("direct-chat-contacts"),thread=$("direct-chat-thread"),form=$("direct-chat-form");
    const restriction=$("direct-chat-restriction");
-   async function loadThread(){
+   async function loadThread(revealLatest=false){
      if(request!==chatRequest||data().currentSection!=="chat"||!thread.isConnected)return;
      $("direct-chat-recipient").textContent=open?.full_name||"Chat";
      if(!open){thread.textContent="No available chat contacts.";form.hidden=true;return;}
@@ -562,7 +562,17 @@ export function setupUpgrades(ctx) {
        const sender=own?"You":row.sender_id===target.id?target.full_name:ctx.chatSenderName(row.sender_id)||"Haus Of Assistants";
        return `<article class="chat-message ${own?"chat-message-own":""}"><small>${esc(sender)} · ${esc(formatCall(row.created_at))}</small><p>${esc(row.body)}</p></article>`;
      }).join("")||(term?"<p>No matching messages.</p>":"<p>No messages yet.</p>");
-     if(thread.dataset.messageMarkup!==markup){thread.innerHTML=markup;thread.dataset.messageMarkup=markup;}
+     const atBottom=thread.scrollHeight-thread.clientHeight-thread.scrollTop<=32;
+     const conversationChanged=thread.dataset.contactId!==target.id;
+     const previousScroll=thread.scrollTop;
+     if(thread.dataset.messageMarkup!==markup){
+       thread.innerHTML=markup;
+       thread.dataset.messageMarkup=markup;
+     }
+     thread.dataset.contactId=target.id;
+     if(!term&&(revealLatest||conversationChanged||atBottom))thread.scrollTop=thread.scrollHeight;
+     else if(conversationChanged)thread.scrollTop=0;
+     else thread.scrollTop=previousScroll;
      if(!term)ctx.markSidebarThread(target.id,target.legacyClientId,direct,legacy);
      if(target.legacyClientId&&!markedClients.has(target.legacyClientId)){
        markedClients.add(target.legacyClientId);
@@ -591,7 +601,7 @@ export function setupUpgrades(ctx) {
      if(!open||open.readOnly||form.hidden||!body)return;
      await get(table("beta_direct_messages").insert({sender_id:me.id,recipient_id:open.id,body}));
      form.reset();
-     await loadThread();
+     await loadThread(true);
    });
    renderContacts();await loadThread();
    if(thread.isConnected&&data().currentSection==="chat")chatTimer=setInterval(guard(loadThread),6000);
