@@ -6,7 +6,7 @@ async function db(path,options={}){const r=await fetch(BASE+"/rest/v1/"+path,{..
 export default async function handler(req,res){
  if(process.env.VERCEL_ENV!=="production")return res.status(403).json({error:"Live invoice email is available only in production"});
  if(req.method!=="POST")return res.status(405).json({error:"Method not allowed"});
- if(!key()||!process.env.RESEND_API_KEY)return res.status(503).json({error:"Email configuration incomplete"});
+ if(!key())return res.status(503).json({error:"Payment status service is unavailable"});
  const token=(req.headers.authorization||"").replace(/^Bearer /i,"");
  if(!token)return res.status(401).json({error:"Please log in"});
  try{
@@ -18,8 +18,13 @@ export default async function handler(req,res){
   const id=String(req.body?.invoiceId||"");
   if(!/^[a-f0-9-]{36}$/i.test(id))return res.status(400).json({error:"Invalid invoice"});
   // Only a new transition into Paid can generate a confirmation.
-  const updated=await db("invoices?id=eq."+encodeURIComponent(id)+"&status=neq.Paid&select=id,client_id,invoice_number,amount",{method:"PATCH",headers:{"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({status:"Paid"})});
-  if(!updated?.length)return res.status(200).json({paid:true,alreadyPaid:true,emailSent:false});
+  const updated=await db("invoices?id=eq."+encodeURIComponent(id)+"&status=in.(Outstanding,Overdue,Partially%20Paid)&select=id,client_id,invoice_number,amount",{method:"PATCH",headers:{"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({status:"Paid"})});
+  if(!updated?.length){
+   const current=await db("invoices?id=eq."+encodeURIComponent(id)+"&select=status");
+   if(current?.[0]?.status==="Paid")return res.status(200).json({paid:true,alreadyPaid:true,emailSent:false});
+   return res.status(409).json({error:"Only a published invoice can be marked paid."});
+  }
+  if(!process.env.RESEND_API_KEY)return res.status(200).json({paid:true,emailSent:false,warning:"Invoice marked Paid. The confirmation email could not be sent because email is unavailable."});
   const inv=updated[0];
   let reservation;
   try{

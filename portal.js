@@ -130,7 +130,7 @@ async function previewInvoice(id){const i=invoices.find(x=>x.id===id);if(!i)retu
 function changeInvoiceStatus(id){
  const invoice=invoices.find(row=>row.id===id);
  if(!invoice||invoice.status==="Draft"||role!=="admin")return;
- showModal(`<h2>Invoice status</h2><form id="status-form"><label>Status<select name="status">${["Unpaid","Paid","Overdue","Partially Paid"].map(status=>`<option ${status===invoice.status?"selected":""}>${status}</option>`).join("")}</select></label><label id="beta-partial-paid" hidden>Amount paid (AUD)<input name="amount_paid" type="number" min="0.01" step=".01" value="${Number(invoice.amount_paid||0)}"></label><button class="primary">Save status</button></form>`);
+ showModal(`<h2>Invoice status</h2><form id="status-form"><label>Status<select name="status">${["Unpaid","Paid","Overdue","Partially Paid"].map(status=>`<option ${(status===invoice.status||(status==="Unpaid"&&invoice.status==="Outstanding"))?"selected":""}>${status}</option>`).join("")}</select></label><label id="beta-partial-paid" hidden>Amount paid (AUD)<input name="amount_paid" type="number" min="0.01" step=".01" value="${Number(invoice.amount_paid||0)}"></label><p id="invoice-status-message" role="status" hidden></p><button class="primary">Save status</button></form>`);
  const statusForm=$("status-form");
  const showPartial=()=>{$("beta-partial-paid").hidden=statusForm.elements.status.value!=="Partially Paid";};
  statusForm.elements.status.onchange=showPartial;showPartial();
@@ -138,14 +138,35 @@ function changeInvoiceStatus(id){
    event.preventDefault();
    const status=event.target.elements.status.value;
    const amountPaid=Number(event.target.elements.amount_paid.value);
-   if(status==="Partially Paid"&&!(amountPaid>0&&amountPaid<Number(invoice.amount)))return flash("Enter an amount between zero and the invoice total.");
-   const {error}=!cfg.BETA&&status==="Paid"
-     ? await liveInvoiceApi("mark-invoice-paid",{invoiceId:id})
-     : (status==="Partially Paid"||!cfg.BETA)
-     ? await supabase.from("invoices").update({status:status==="Unpaid"&&!cfg.BETA?"Outstanding":status,amount_paid:status==="Partially Paid"?amountPaid:0,paid_at:null}).eq("id",id).neq("status","Draft")
-     : await supabase.rpc("update_beta_invoice_payment",{wanted:id,new_status:status});
-   if(error)return flash(error.message);
-   closeModal();await loadInvoices();renderInvoices();renderOverview();
+   const message=$("invoice-status-message");
+   const showError=error=>{
+     message.textContent=error;
+     message.hidden=false;
+   };
+   if(status==="Partially Paid"&&!(amountPaid>0&&amountPaid<Number(invoice.amount))){
+     return showError("Enter an amount between zero and the invoice total.");
+   }
+   const button=statusForm.querySelector('button[type="submit"],button.primary');
+   button.disabled=true;
+   message.hidden=true;
+   try {
+     const result=!cfg.BETA&&status==="Paid"
+       ? await liveInvoiceApi("mark-invoice-paid",{invoiceId:id})
+       : (status==="Partially Paid"||!cfg.BETA)
+       ? await supabase.from("invoices").update({status:status==="Unpaid"&&!cfg.BETA?"Outstanding":status,amount_paid:status==="Partially Paid"?amountPaid:0,paid_at:null}).eq("id",id).neq("status","Draft").select("id").single()
+       : await supabase.rpc("update_beta_invoice_payment",{wanted:id,new_status:status});
+     if(result.error)return showError(typeof result.error==="string"?result.error:result.error.message||"Could not save the payment status.");
+     closeModal();
+     await loadInvoices();
+     renderInvoices();
+     renderOverview();
+     const warning=result.data?.warning;
+     flash(warning||"Payment status saved.",!warning);
+   } catch(error) {
+     showError(error.message||"Could not save the payment status.");
+   } finally {
+     button.disabled=false;
+   }
  };
 }
 function editBetaInvoiceDates(id){
