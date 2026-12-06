@@ -392,7 +392,7 @@ input,select,textarea{border-radius:12px}
 #email-history-content .muted{color:#665c51!important;margin:14px 4px 2px;font-size:12px}
 @media(max-width:700px){#email-history-content{padding:10px}#email-history-content table{min-width:680px}}
 
-.invoice-line{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:8px;border:1px solid #ded5cb;margin:8px 0;padding:8px}
+.invoice-line{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end;gap:8px;border:1px solid #ded5cb;margin:8px 0;padding:8px}
 @media(max-width:650px){.invoice-line{grid-template-columns:1fr 1fr}.invoice-line label:first-child{grid-column:1/-1}}
 .email-body{white-space:pre-wrap;padding:16px;background:#f7f3ef;border-radius:8px}
 .upgrade-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}

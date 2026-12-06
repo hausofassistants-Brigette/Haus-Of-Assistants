@@ -45,12 +45,12 @@ export async function buildInvoicePdf(invoice, brand) {
     document.text("Service period   " + shownDate(data.start) + " – " + shownDate(data.end),17,y);
     y += 8;
   }
-  const columns=[16.5,97,117,145,172,199];
+  const columns=[16.5,143,170,199];
   function header() {
     document.setFillColor(17).rect(columns[0],y,182.5,7,"F");
     document.setTextColor(255).setFontSize(7).setFont("helvetica","bold");
     document.text("DESCRIPTION",columns[0]+2,y+4.5);
-    ["QTY","RATE","GST","AMOUNT"].forEach((label,i)=>{
+    ["GST","AMOUNT"].forEach((label,i)=>{
       document.text(label,(columns[i+1]+columns[i+2])/2,y+4.5,{align:"center"});
     });
     document.setTextColor(17).setFont("helvetica","normal").setFontSize(7.5);
@@ -66,7 +66,7 @@ export async function buildInvoicePdf(invoice, brand) {
     document.setDrawColor(222).line(columns[0],y+rowHeight,199,y+rowHeight);
     if(item){
       document.text(lines,columns[0]+2,y+4);
-      [String(item.quantity),money.format(item.rate),"$0.00",money.format(invoiceTotal([item]))].forEach((label,i)=>document.text(label,columns[i+2]-2,y+4,{align:"right"}));
+      ["$0.00",money.format(invoiceTotal([item]))].forEach((label,i)=>document.text(label,columns[i+2]-2,y+4,{align:"right"}));
     }
     y+=rowHeight;
   }
@@ -146,18 +146,18 @@ export function setupInvoiceGenerator(context) {
     function collect() {
       return Array.from($("invoice-line-items").children,row=>({
         description:row.querySelector("[name=description]").value.trim(),
-        quantity:Number(row.querySelector("[name=quantity]").value),
+        quantity:1,
         rate:Number(row.querySelector("[name=rate]").value)
       }));
     }
     const updateTotal=()=>{$("invoice-total").textContent="Total "+money.format(invoiceTotal(collect()));};
-    function addRow(item={description:"",quantity:1,rate:""}) {
+    function addRow(item={description:"",rate:""}) {
       if($("invoice-line-items").children.length>=limit) return;
       const row=document.createElement("fieldset");
       row.className="invoice-line";
+      const price=item.rate===""?"":invoiceTotal([item]);
       row.innerHTML=`<label>Description<input name="description" required maxlength="300" value="${esc(item.description)}"></label>
-        <label>Qty / hours<input name="quantity" type="number" required step=".01" min=".01" max="9999" value="${esc(item.quantity)}"></label>
-        <label>Rate / package (AUD)<input name="rate" type="number" required step=".01" min="0" max="999999" value="${esc(item.rate)}"></label>
+        <label>Package price (AUD)<input name="rate" type="number" required step=".01" min="0" max="9999999999.99" value="${esc(price)}"></label>
         <button class="mini" type="button">Remove</button>`;
       row.querySelector("button").onclick=()=>{if($("invoice-line-items").children.length>1)row.remove(); updateTotal();};
       $("invoice-line-items").append(row);
