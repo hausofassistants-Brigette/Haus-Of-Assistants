@@ -33,6 +33,56 @@ export function setupUpgrades(ctx) {
  });};
 
  let leadClient="",leadStatus="",leadSearch="",period="week",leadView="board",cachedLeads=[],cachedEvents=[];
+ const outreachCountFields=[
+   ["new_leads","New leads"],["replies","Replies"],["active_conversations","Active conversations"],
+   ["follow_ups","Follow-ups"],["calls_offered","Calls offered"],["calls_booked","Calls booked"],["conversions","Conversions"]
+ ];
+ let countRequest=0;
+ async function renderOutreachCounts(){
+   const request=++countRequest;
+   const today=brisbaneDate(),start=period==="month"?today.slice(0,7)+"-01":ctx.weekStart();
+   let query=table("outreach_daily_counts").select("*").gte("work_date",start).lte("work_date",today);
+   if(leadClient)query=query.eq("client_id",leadClient);
+   const rows=await get(query.order("work_date",{ascending:true}));
+   if(request!==countRequest||data().currentSection!=="outreach")return;
+   const latestByClient=new Map(rows.map(row=>[row.client_id,row]));
+   const total=key=>(key==="active_conversations"?[...latestByClient.values()]:rows).reduce((sum,row)=>sum+row[key],0);
+   $("outreach-counts").innerHTML=`<div class="panel"><div class="outreach-metrics-grid">${outreachCountFields.map(([key,title],i)=>
+     `<div data-stage="${i}"><strong>${total(key)}</strong><span>${title}</span></div>`).join("")}</div>
+     <p class="muted small">${rows.length?"Totals from daily counts. Active conversations use the latest count for each client in the period.":"No daily counts recorded for this period."}</p></div>`;
+ }
+ function editOutreachCounts(){
+   if(!admin())return;
+   showModal(`<h2>Daily outreach counts</h2><form id="outreach-count-form">${clientSelect(leadClient)}
+     <label>Date<input name="work_date" type="date" value="${brisbaneDate()}" max="${brisbaneDate()}" required></label>
+     <fieldset class="two-col" disabled><legend>Totals for the selected day</legend>${outreachCountFields.map(([key,title])=>
+       `<label>${title}<input name="${key}" type="number" min="0" max="2147483647" step="1" value="0" required></label>`).join("")}
+     <button class="primary">Save counts</button></fieldset></form>`);
+   const form=$("outreach-count-form"),fields=form.querySelector("fieldset");
+   const client=form.elements.client_id,date=form.elements.work_date;
+   let selection=0;
+   const load=guard(async()=>{
+     const request=++selection;
+     fields.disabled=true;
+     if(!client.value||!date.value||!date.validity.valid)return;
+     const row=await get(table("outreach_daily_counts").select("*")
+       .eq("client_id",client.value).eq("work_date",date.value).maybeSingle());
+     if(request!==selection||!form.isConnected)return;
+     for(const [key] of outreachCountFields)form.elements[key].value=row?.[key]??0;
+     fields.disabled=false;
+   });
+   client.onchange=date.onchange=load;
+   bindForm("outreach-count-form",async (_form,values)=>{
+     if(fields.disabled)return;
+     const row=Object.fromEntries(values);
+     for(const [key] of outreachCountFields)row[key]=Number(row[key]);
+     await get(table("outreach_daily_counts").upsert(row,{onConflict:"client_id,work_date"}));
+     if(form.isConnected)closeModal();
+     await renderOutreachCounts();
+     flash("Outreach counts saved.",true);
+   });
+   load();
+ }
  function leadSummary(leads,events,start,end) {
    const ids=new Set(leads.map(row=>row.id));
    const matching=events.filter(event=>ids.has(event.lead_id)&&inRange(brisbaneDate(new Date(event.created_at)),start,end));
@@ -73,19 +123,21 @@ export function setupUpgrades(ctx) {
    if(!admin()&&data().role!=="staff")return;
    await loadLeads();
    $("outreach-client").innerHTML='<option value="">All clients</option>'+clientOptions(leadClient);
-   $("outreach-client").onchange=event=>{leadClient=event.target.value;renderLeadRows();};
+   $("outreach-client").onchange=event=>{leadClient=event.target.value;renderLeadRows();guard(renderOutreachCounts)();};
    $("outreach-status").innerHTML='<option value="">All statuses</option>'+leadStatuses.map(s=>`<option ${s===leadStatus?"selected":""}>${s}</option>`).join("");
    $("outreach-status").onchange=event=>{leadStatus=event.target.value;renderLeadRows();};
    $("outreach-search").oninput=event=>{leadSearch=event.target.value.trim().toLowerCase();renderLeadRows();};
    $("outreach-view").value=leadView;
    $("outreach-view").onchange=event=>{leadView=event.target.value;renderLeadRows();};
-   $("outreach-period").onchange=event=>{period=event.target.value;renderLeadRows();};
-   $("add-lead").onclick=admin()?()=>editLead():null;
+   $("outreach-period").onchange=event=>{period=event.target.value;renderLeadRows();guard(renderOutreachCounts)();};
+   $("edit-outreach-counts").onclick=admin()?editOutreachCounts:null;
+   $("add-lead").onclick=admin()?()=>editLead({status:"Follow-up"}):null;
    renderLeadRows();
+   await renderOutreachCounts();
  }
  function editLead(lead={}){
    if(!admin())return;
-   showModal(`<h2>${lead.id?"Edit lead":"Add lead"}</h2><form id="lead-form">${clientSelect(lead.client_id||leadClient)}
+   showModal(`<h2>${lead.id?"Edit lead":"Add follow-up"}</h2><form id="lead-form">${clientSelect(lead.client_id||leadClient)}
     ${field("name","Contact name",lead.name,"text",true)}${field("instagram","Instagram username",lead.instagram)}
     <label>Status<select name="status">${leadStatuses.map(s=>`<option ${s===lead.status?"selected":""}>${s}</option>`).join("")}</select></label>
     ${field("follow_up","Follow-up date",lead.follow_up,"date")}${field("discovery_call","Discovery call (Brisbane)",utcCall(lead.discovery_call),"datetime-local")}

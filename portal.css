@@ -840,3 +840,10 @@ body{font-size:13px}
 .knowledge-client-body {
   padding: clamp(12px, 2vw, 22px);
 }
+
+.outreach-follow-ups { margin-top: 18px }
+.outreach-follow-ups > summary { cursor: pointer; color: #365542; font-weight: 700 }
+.outreach-follow-ups[open] > summary { margin-bottom: 16px }
+.outreach-follow-ups > .filters { margin-top: 12px }
+#outreach-count-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0 }
+#outreach-count-form legend { margin-bottom: 10px; color: #365542; font-weight: 600 }
