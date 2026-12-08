@@ -95,26 +95,17 @@ export function setupUpgrades(ctx) {
    const canEdit=admin();
    const filtered=cachedLeads.filter(l=>(!leadClient||l.client_id===leadClient)&&(!leadStatus||l.status===leadStatus)
      && [l.name,l.instagram,l.notes].some(v=>String(v||"").toLowerCase().includes(leadSearch)));
-   const today=brisbaneDate();
-   const start=period==="month"?today.slice(0,7)+"-01":ctx.weekStart();
-   const clientLeads=cachedLeads.filter(l=>!leadClient||l.client_id===leadClient);
-   const counts=leadSummary(clientLeads,cachedEvents,start,today);
-   const cohort=clientLeads.filter(l=>inRange(brisbaneDate(new Date(l.created_at)),start,today));
-   const rate=statuses=>cohort.length?Math.round(100*cohort.filter(lead=>cachedEvents.some(e=>e.lead_id===lead.id&&statuses.includes(e.status)&&brisbaneDate(new Date(e.created_at))<=today)).length/cohort.length)+"%":"—";
-   $("outreach-metrics").innerHTML=`<div class="panel"><div class="outreach-metrics-grid">${leadStatuses.slice(0,7).map((status,i)=>`<div data-stage="${i}"><strong>${counts[i]}</strong><span>${status}</span></div>`).join("")}</div>
-     <p>Response rate <strong>${rate(leadStatuses.slice(1,7))}</strong> · Booking rate <strong>${rate(["Call booked","Converted"])}</strong> · Conversion rate <strong>${rate(["Converted"])}</strong></p>
-     <p class="muted small">Rates use leads added during the selected period.</p></div>`;
    $("outreach-list").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Lead</th><th>Client</th><th>Status</th><th>Follow-up</th><th>Discovery call (Brisbane)</th>${canEdit?"<th></th>":""}</tr></thead><tbody>${filtered.map(row=>`<tr><td><strong>${esc(row.name)}</strong><div>${esc(row.instagram)}</div></td><td>${esc(label(row.client_id))}</td><td>${esc(row.status)}</td><td>${esc(row.follow_up||"—")}</td><td>${esc(formatCall(row.discovery_call))}</td>${canEdit?`<td><button class="mini" data-lead-edit="${row.id}">Edit</button></td>`:""}</tr>`).join("")||`<tr><td colspan="${canEdit?6:5}">No matching leads.</td></tr>`}</tbody></table></div>`;
-   if(leadView==="board"){
-     const groups=leadStatus?[leadStatus]:leadStatuses.filter(status=>status!=="Closed"||filtered.some(row=>row.status==="Closed"));
+   if(leadView==="board"&&filtered.length){
+     const groups=leadStatuses.filter(status=>filtered.some(row=>row.status===status));
      $("outreach-list").innerHTML=`<div class="outreach-board" aria-label="Leads by stage">${groups.map(status=>{
        const rows=filtered.filter(row=>row.status===status);
-       return `<section class="outreach-lane" data-stage="${leadStatuses.indexOf(status)}"><h3>${status} <span>${rows.length}</span></h3>${rows.map(row=>`<article class="outreach-lead">
+       return `<section class="outreach-lane" data-stage="${leadStatuses.indexOf(status)}"><h3>${status}</h3>${rows.map(row=>`<article class="outreach-lead">
          ${canEdit?`<button type="button" class="text-btn" data-lead-edit="${row.id}">${esc(row.name)}</button>`:`<strong>${esc(row.name)}</strong>`}
          <small>${esc([row.instagram,label(row.client_id)].filter(Boolean).join(" · "))}</small>
          ${row.follow_up?`<p>Follow-up · ${esc(row.follow_up)}</p>`:""}
          ${row.discovery_call?`<p>Call · ${esc(formatCall(row.discovery_call))}</p>`:""}
-         ${row.notes?`<p class="outreach-note">${esc(row.notes)}</p>`:""}</article>`).join("")||'<p class="muted small">No leads</p>'}</section>`;
+         ${row.notes?`<p class="outreach-note">${esc(row.notes)}</p>`:""}</article>`).join("")}</section>`;
      }).join("")}</div>`;
    }
    $("outreach-list").querySelectorAll("[data-lead-edit]").forEach(btn=>btn.onclick=()=>editLead(cachedLeads.find(row=>row.id===btn.dataset.leadEdit)));
@@ -129,7 +120,7 @@ export function setupUpgrades(ctx) {
    $("outreach-search").oninput=event=>{leadSearch=event.target.value.trim().toLowerCase();renderLeadRows();};
    $("outreach-view").value=leadView;
    $("outreach-view").onchange=event=>{leadView=event.target.value;renderLeadRows();};
-   $("outreach-period").onchange=event=>{period=event.target.value;renderLeadRows();guard(renderOutreachCounts)();};
+   $("outreach-period").onchange=event=>{period=event.target.value;guard(renderOutreachCounts)();};
    $("edit-outreach-counts").onclick=admin()?editOutreachCounts:null;
    $("add-lead").onclick=admin()?()=>editLead({status:"Follow-up"}):null;
    renderLeadRows();
