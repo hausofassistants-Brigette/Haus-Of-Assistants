@@ -32,7 +32,7 @@ export function setupUpgrades(ctx) {
    try{await action(event.target,new FormData(event.target));}finally{if(button)button.disabled=false;}
  });};
 
- let leadClient="",leadStatus="",leadSearch="",period="week",leadView="board",cachedLeads=[],cachedEvents=[];
+ let leadClient="",leadStatus="pending",leadSearch="",period="week",leadView="list",cachedLeads=[],cachedEvents=[];
  const outreachCountFields=[
    ["new_leads","New leads"],["replies","Replies"],["active_conversations","Active conversations"],
    ["follow_ups","Follow-ups"],["calls_offered","Calls offered"],["calls_booked","Calls booked"],["conversions","Conversions"]
@@ -93,9 +93,10 @@ export function setupUpgrades(ctx) {
  }
  function renderLeadRows(){
    const canEdit=admin();
-   const filtered=cachedLeads.filter(l=>(!leadClient||l.client_id===leadClient)&&(!leadStatus||l.status===leadStatus)
-     && [l.name,l.instagram,l.notes].some(v=>String(v||"").toLowerCase().includes(leadSearch)));
-   $("outreach-list").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Lead</th><th>Client</th><th>Status</th><th>Follow-up</th><th>Discovery call (Brisbane)</th>${canEdit?"<th></th>":""}</tr></thead><tbody>${filtered.map(row=>`<tr><td><strong>${esc(row.name)}</strong><div>${esc(row.instagram)}</div></td><td>${esc(label(row.client_id))}</td><td>${esc(row.status)}</td><td>${esc(row.follow_up||"—")}</td><td>${esc(formatCall(row.discovery_call))}</td>${canEdit?`<td><button class="mini" data-lead-edit="${row.id}">Edit</button></td>`:""}</tr>`).join("")||`<tr><td colspan="${canEdit?6:5}">No matching leads.</td></tr>`}</tbody></table></div>`;
+   const pending=lead=>!["Closed","Converted"].includes(lead.status)&&(lead.status==="Follow-up"||Boolean(lead.follow_up));
+   const filtered=cachedLeads.filter(l=>(!leadClient||l.client_id===leadClient)&&(!leadStatus||(leadStatus==="pending"?pending(l):l.status===leadStatus))
+     && [l.name,l.instagram,l.notes].some(v=>String(v||"").toLowerCase().includes(leadSearch))).sort((a,b)=>(a.follow_up||"9999").localeCompare(b.follow_up||"9999"));
+   $("outreach-list").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Lead</th><th>Client</th><th>Status</th><th>Follow-up</th><th>Discovery call (Brisbane)</th>${canEdit?"<th></th>":""}</tr></thead><tbody>${filtered.map(row=>`<tr><td><strong>${esc(row.name)}</strong><div>${esc(row.instagram)}</div></td><td>${esc(label(row.client_id))}</td><td>${esc(row.status)}</td><td>${esc(row.follow_up||"—")}${row.notes?`<div class="muted small shared-note">${esc(row.notes)}</div>`:""}</td><td>${esc(formatCall(row.discovery_call))}</td>${canEdit?`<td><button class="mini" data-lead-edit="${row.id}">Edit</button></td>`:""}</tr>`).join("")||`<tr><td colspan="${canEdit?6:5}">No matching follow-ups.</td></tr>`}</tbody></table></div>`;
    if(leadView==="board"&&filtered.length){
      const groups=leadStatuses.filter(status=>filtered.some(row=>row.status===status));
      $("outreach-list").innerHTML=`<div class="outreach-board" aria-label="Leads by stage">${groups.map(status=>{
@@ -115,7 +116,8 @@ export function setupUpgrades(ctx) {
    await loadLeads();
    $("outreach-client").innerHTML='<option value="">All clients</option>'+clientOptions(leadClient);
    $("outreach-client").onchange=event=>{leadClient=event.target.value;renderLeadRows();guard(renderOutreachCounts)();};
-   $("outreach-status").innerHTML='<option value="">All statuses</option>'+leadStatuses.map(s=>`<option ${s===leadStatus?"selected":""}>${s}</option>`).join("");
+   $("outreach-status").innerHTML='<option value="pending">Pending follow-ups</option><option value="">All saved leads</option>'+leadStatuses.map(s=>`<option ${s===leadStatus?"selected":""}>${s}</option>`).join("");
+   $("outreach-status").value=leadStatus;
    $("outreach-status").onchange=event=>{leadStatus=event.target.value;renderLeadRows();};
    $("outreach-search").oninput=event=>{leadSearch=event.target.value.trim().toLowerCase();renderLeadRows();};
    $("outreach-view").value=leadView;
@@ -126,7 +128,7 @@ export function setupUpgrades(ctx) {
    renderLeadRows();
    await renderOutreachCounts();
  }
- function editLead(lead={}){
+ function editLead(lead={status:"Follow-up"}){
    if(!admin())return;
    showModal(`<h2>${lead.id?"Edit lead":"Add follow-up"}</h2><form id="lead-form">${clientSelect(lead.client_id||leadClient)}
     ${field("name","Contact name",lead.name,"text",true)}${field("instagram","Instagram username",lead.instagram)}
