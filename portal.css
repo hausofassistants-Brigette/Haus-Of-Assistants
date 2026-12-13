@@ -847,3 +847,42 @@ body{font-size:13px}
 .outreach-follow-ups > .filters { margin-top: 12px }
 #outreach-count-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0 }
 #outreach-count-form legend { margin-bottom: 10px; color: #365542; font-weight: 600 }
+
+/* Haus editorial portal theme */
+body,#app-view,.main,.login-wrap{background:#f7f3ed!important;color:#332117}
+#app-view .sidebar{background:#efe6db!important;border-right:1px solid #decebc;box-shadow:none}
+#app-view #nav button.active,.login-card .primary,#app-view .founder-card{background:#392319!important;color:#fff8ee!important}
+#app-view .founder-card :is(blockquote,strong,span){color:#fff8ee!important}
+#app-view .founder-card img{border-radius:120px 120px 8px 8px!important;filter:none}
+#app-view .founder-card blockquote{font:italic 22px/1.24 Georgia,serif!important}
+#app-view .panel,.login-card,.topbar{background:#fffdf9!important;border:1px solid #e7dbcf!important;box-shadow:0 5px 20px #39231906!important;border-radius:18px!important}
+#app-view .hero-panel{background:#eaddcd!important;border-radius:20px!important;color:#352017!important;border:none;box-shadow:none}
+#app-view .hero-panel h1,.login-card h1{font:400 clamp(34px,3.4vw,58px)/1.02 Georgia,serif!important;letter-spacing:-.045em!important;color:#352017!important}
+#app-view .hero-panel h1 em{display:inline-block;color:#72533e}
+#app-view .hero-art{margin:18px 18px 18px 0;border-radius:160px 160px 8px 8px;overflow:hidden}
+#app-view .hero-art img{position:absolute;inset:0;filter:none;opacity:1}
+#app-view .hero-quote{display:none}
+#app-view .hero-panel .stats{grid-template-columns:repeat(3,minmax(0,1fr));display:grid;gap:6px}
+#app-view .hero-panel .stat{background:#fffaf3!important;border:0!important;border-radius:12px;min-width:0;justify-content:center}
+#app-view .hero-panel .stat b{font:italic 26px Georgia,serif!important}
+#app-view .panel h3,#app-view .topbar h2{font:400 22px/1.1 Georgia,serif!important;letter-spacing:-.03em}
+#app-view .text-btn{color:#694630}
+.login-card h1{font-style:italic!important}.login-card .primary{border-radius:40px}
+@media(max-width:750px){#app-view .hero-panel{grid-template-columns:1fr}#app-view .hero-art{display:none}#app-view .hero-panel .stat span{font-size:10px}}
+#app-view .hero-copy{min-width:0}
+#app-view .hero-panel .stat{flex-wrap:wrap;padding:10px 5px;text-align:center}
+#app-view .hero-panel .stat div{min-width:0;overflow-wrap:anywhere}
+#app-view .hero-panel .stat span{white-space:normal;line-height:1.3;color:#655245}
+#app-view .hero-panel .stat i{display:none}
+#app-view .hero-panel h1{overflow-wrap:anywhere}
+#app-view .hero-art{position:relative}
+#app-view #portal-hero-image{content:url("ChatGPT%20Image%20Sep%2024,%202026%20at%2005_58_30%20PM.png") / "Haus of Assistants workspace";object-fit:cover;width:100%;height:100%}
+#app-view .hero-art:after{background:linear-gradient(90deg,#eaddcd,transparent 52%)}
+#app-view .panel-head{flex-wrap:wrap}
+#app-view .panel-head h3{overflow-wrap:anywhere;min-width:0}
+@media(max-width:750px){
+ #app-view .hero-panel .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app-view .hero-panel .stat span{font-size:12px}
+ #app-view .hero-panel .stat:last-child:nth-child(odd){grid-column:1/-1}
+ #app-view .panel h3,#app-view .topbar h2{font-size:19px}
+}
