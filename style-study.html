@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="connect-src 'none';form-action 'none';img-src 'self' data:;object-src 'none'"><title>Haus | Portal style preview</title><link rel="stylesheet" href="portal.css"><style>body,#app-view,.main,.login-wrap{background:#f7f3ed!important;color:#332117}
+#app-view .sidebar{background:#efe6db!important;border-right:1px solid #decebc;box-shadow:none}
+#app-view #nav button.active,.login-card .primary,#app-view .founder-card{background:#392319!important;color:#fff8ee!important}
+#app-view .founder-card :is(blockquote,strong,span){color:#fff8ee!important}
+#app-view .founder-card img{border-radius:120px 120px 8px 8px!important;filter:none}
+#app-view .founder-card blockquote{font:italic 22px/1.24 Georgia,serif!important}
+#app-view .panel,.login-card,.topbar{background:#fffdf9!important;border:1px solid #e7dbcf!important;box-shadow:0 5px 20px #39231906!important;border-radius:18px!important}
+#app-view .hero-panel{background:#eaddcd!important;border-radius:20px!important;color:#352017!important;border:none;box-shadow:none}
+#app-view .hero-panel h1,.login-card h1{font:400 clamp(34px,3.4vw,58px)/1.02 Georgia,serif!important;letter-spacing:-.045em!important;color:#352017!important}
+#app-view .hero-panel h1 em{display:block;color:#72533e}
+#app-view .hero-art{margin:18px 18px 18px 0;border-radius:160px 160px 8px 8px;overflow:hidden}
+#app-view .hero-art img{position:absolute;inset:0;filter:none;opacity:1}
+#app-view .hero-quote{display:none}
+#app-view .stats{grid-template-columns:repeat(3,minmax(0,1fr));display:grid;gap:6px}
+#app-view .stat{background:#fffaf3!important;border:0!important;border-radius:12px;min-width:0;justify-content:center}
+#app-view .stat b{font:italic 26px Georgia,serif!important}
+#app-view .panel h3,#app-view .topbar h2{font:400 22px/1.1 Georgia,serif!important;letter-spacing:-.03em}
+#app-view .text-btn{color:#694630}
+.login-card h1{font-style:italic!important}.login-card .primary{border-radius:40px}
+@media(max-width:750px){#app-view .hero-panel{grid-template-columns:1fr}#app-view .hero-art{display:none}#app-view .stat span{font-size:10px}}</style><style>
+.sample{display:flex;gap:12px;justify-content:space-between;align-items:center;border-top:1px solid #ede4da;padding:14px 0;font-size:13px}.sample small{color:#72533e;white-space:nowrap}
+#switcher{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:99999;white-space:nowrap;background:#392319;color:white;padding:6px 8px 6px 16px;font:12px Arial;border-radius:99px;box-shadow:0 5px 25px #36221633}
+#switcher button{background:#fff8ee;color:#392319;margin-left:10px;border:0;border-radius:24px;padding:9px 14px;cursor:pointer}
+.main{padding-bottom:85px!important}dialog{background:#fffaf3;border:none;border-radius:18px;padding:28px;width:min(420px,90%)}dialog::backdrop{background:#29140766}dialog h2{font:italic 30px Georgia}dialog button{float:right}
+</style></head><body>
+<div id="login-view" class="login-wrap hidden"><div class="login-card"><div class="login-brand"><img src="haus-of-assistants-logo.png" class="login-logo" alt="Haus Of Assistants"></div><div class="eyebrow">Secure client portal</div><h1>Welcome back.</h1><p class="muted">Sign in to access your Haus Of Assistants portal.</p><label>Email address<input disabled placeholder="name@example.com"></label><label>Password<input disabled placeholder="••••••••"></label><button class="primary wide" disabled>Log In</button></div></div>
+<div id="app-view" class="app"><aside class="sidebar"><button id="sidebar-toggle" class="sidebar-toggle" aria-label="Collapse sidebar">‹</button><div class="brand"><div class="brand-tile"><img src="haus-of-assistants-logo.png" alt="Haus Of Assistants"></div></div><div class="userbox"><div id="side-name">Brigette</div><small id="side-role">Administrator</small></div><nav id="nav">
+<button data-section="staff-workspace" class="staff-only" style="display:none"><span class="nav-icon">✓</span><span class="nav-label">Overview</span></button><button data-section="overview"><span class="nav-icon">⌂</span><span class="nav-label">Overview</span></button>
+<button data-section="clients" id="clients-nav"><span class="nav-icon">♧</span><span class="nav-label">Clients</span></button>
+<div class="nav-divider admin-only" style="display:none"></div>
+<button data-section="knowledge" class="team-only" hidden><span class="nav-icon">▤</span><span class="nav-label">Knowledge hub</span></button><button data-section="tasks"><span class="nav-icon">✓</span><span class="nav-label">Tasks</span></button>
+<button data-section="chat"><span class="nav-icon">✉</span><span class="nav-label">Chat</span></button><button data-section="files"><span class="nav-icon">□</span><span class="nav-label">Files</span></button>
+<button data-section="passwords"><span class="nav-icon">⌑</span><span class="nav-label">Passwords</span></button>
+<button data-section="notes" id="notes-nav" class="admin-only" style="display:none"><span class="nav-icon">✎</span><span class="nav-label">Private Notes</span></button>
+<div class="nav-divider"></div>
+<button data-section="time"><span class="nav-icon">◷</span><span class="nav-label">Time Tracking</span></button>
+<button data-section="invoices"><span class="nav-icon">$</span><span class="nav-label">Invoices</span></button>
+<button data-section="email-history" class="admin-only" style="display:none"><span class="nav-icon">✉</span><span class="nav-label">Email History</span></button>
+<button type="button" class="admin-only" style="display:none" aria-label="Finance and Tax Hub"><span class="nav-icon">▧</span><span class="nav-label">Finance &amp; Tax</span></button>
+<div class="nav-divider"></div>
+<button data-section="outreach" class="admin-only"><span class="nav-icon">◎</span><span class="nav-label">Follow-up calls</span></button><button data-section="staff" class="admin-only"><span class="nav-icon">♙</span><span class="nav-label">Staff</span></button><button data-section="account"><span class="nav-icon">○</span><span class="nav-label">Account</span></button>
+</nav><button id="logout" class="logout"><span class="nav-label">Log out</span><span class="nav-icon">↗</span></button></aside>
+<main class="main"><header class="topbar"><button id="mobile-menu" class="menu-btn">☰</button><div class="top-title"><h2 id="portal-role-title">Overview</h2><span id="page-subtitle">Manage your workspace, tasks, files, invoices and more.</span></div><div class="top-actions"><button class="mini admin-only" id="portal-global-search">Search portal</button><button type="button" id="notification-shortcut" class="mini admin-only" style="display:none" aria-controls="section-notifications"><span>Notifications</span><span id="hoa-notify-count" class="badge" hidden></span></button><span id="top-company" class="pill">Sample data</span></div></header><div id="global-msg" class="global-msg"></div>
+<section id="section-overview" class="section dashboard-overview"><div class="dashboard-grid"><div class="dashboard-main"><div class="hero-panel"><div class="hero-copy"><h1 id="welcome-title">Welcome back, <em>Brigette.</em></h1><p id="welcome-copy">Here’s your week at a glance.</p><div class="stats" id="stats"><div class="stat"><div><b>4</b><span>Clients</span></div></div><div class="stat"><div><b>6</b><span>Tasks</span></div></div><div class="stat"><div><b>3</b><span>Messages</span></div></div></div></div><div class="hero-art"><img id="portal-hero-image" src="ChatGPT%20Image%20Sep%2024,%202026%20at%2005_58_30%20PM.png" alt="Haus Of Assistants workspace"><div class="hero-quote">Organisation<br><em>creates freedom</em></div></div></div><div class="dashboard-panels"><div class="panel dashboard-secondary"><div class="panel-head"><h3 id="secondary-title">My clients</h3><button class="text-btn" id="secondary-link">View all</button></div><div id="secondary-content"></div></div><div class="panel time-dashboard"><div class="panel-head"><h3>This week's time tracking</h3><button class="text-btn" data-section-jump="time">View all</button></div><div id="dashboard-time"></div></div><div class="panel"><div class="panel-head"><h3>Upcoming tasks</h3><button class="text-btn" data-section-jump="tasks">View all</button></div><div id="recent-tasks" class="list"></div></div><div class="panel invoice-dashboard"><div class="panel-head"><h3>Invoices</h3><button class="text-btn" data-section-jump="invoices">View all</button></div><div id="dashboard-invoices" class="list"></div></div></div><div id="overview-upgrades" hidden></div><div id="recent-messages" class="hidden"></div></div><aside class="founder-card"><img id="founder-image" src="brigette-about.jpg" alt="Brigette, founder of Haus Of Assistants"><blockquote>“Helping businesses thrive through organisation, support and genuine care.”</blockquote><div class="founder-line"></div><strong>BRIGETTE</strong><span>Founder, Haus Of Assistants</span></aside></div></section></main></div><div id="switcher">Design preview · Sample data<button>View sign-in</button></div><dialog><button aria-label="Close">×</button><h2></h2><div></div></dialog><script>
+const $=s=>document.querySelector(s), app=$('#app-view'),login=$('#login-view'),modal=$('dialog');
+const sets={'secondary-content':['Olive Studio|3 hours','Linen Creative|5 hours','Maple Design|2 hours','June Studio|3 hours'],'dashboard-time':['Olive Studio|2h 15m','Linen Creative|3h 30m','June Studio|1h 45m'],'recent-tasks':['Prepare weekly report|Today','Review enquiries|Today','Schedule calls|Tomorrow'],'dashboard-invoices':['Olive Studio|Paid','Maple Design|Paid','June Studio|Pending']};
+for(const [id,rows] of Object.entries(sets))$('#'+id).innerHTML=rows.map(r=>'<div class="sample"><span>'+r.split('|')[0]+'</span><small>'+r.split('|')[1]+'</small></div>').join('');
+$('#switcher button').onclick=e=>{app.classList.toggle('hidden');login.classList.toggle('hidden');e.target.textContent=app.classList.contains('hidden')?'View dashboard':'View sign-in';window.scrollTo(0,0)};
+$('#mobile-menu').onclick=()=>$('.sidebar').classList.toggle('open');
+$('#sidebar-toggle').onclick=()=>$('.sidebar').classList.remove('open');
+$('dialog button').onclick=()=>modal.close();
+$('#nav [data-section="overview"]').classList.add('active');
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.matches('#mobile-menu,#sidebar-toggle'))return;
+$('.sidebar').classList.remove('open');if(b.dataset.section==='overview')return;
+let p=b.closest('.panel')||document.getElementById(({clients:'secondary-content',time:'dashboard-time',tasks:'recent-tasks',invoices:'dashboard-invoices'})[b.dataset.section])?.closest('.panel');
+$('dialog h2').textContent=p?.querySelector('h3').textContent||b.innerText;
+$('dialog div').innerHTML=p?.lastElementChild.innerHTML||'This is a visual preview only. Live tools and records are disconnected.';modal.showModal()})
+</script></body></html>
