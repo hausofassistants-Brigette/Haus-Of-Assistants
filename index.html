@@ -108,20 +108,29 @@ section[id],#top{scroll-margin-top:104px}
 .ribbon span:after{content:'✦';margin:0 3vw;color:var(--beige);font:14px Arial}
 @keyframes haus-scroll{to{transform:translateX(-100%)}}
 .ribbon:hover div,.ribbon:focus-within div{animation-play-state:paused}
-.hero{padding:76px 0;text-align:center;background:#f1ece5}
+.hero{padding:0;background:#f1ece5}
 .hero:after{display:none}
-.hero .container>*{max-width:100%;margin-inline:auto}
-.hero .container h1{font:italic clamp(52px,5.4vw,85px)/1.02 Georgia,serif;letter-spacing:-.05em;max-width:8.7em;text-wrap:balance}
-.hero h1 span:first-child{font:500 .3em/1.4 Arial,sans-serif;text-transform:uppercase;letter-spacing:.19em;margin:12px 0}
-.hero .container p{max-width:min(44vw,510px);font-size:18px}
-.hero .eyebrow{font-size:11px;letter-spacing:.23em}
-.stroke{display:block;width:44%;margin:7px auto 0;transform:rotate(-1deg)}
+.hero .container{display:grid;grid-template-columns:53% 47%;align-items:center;width:min(1120px,90%);padding:clamp(40px,4vw,64px) 0}
+.hero .container>*{max-width:none}
+.haus-copy{padding-right:5%}
+.hero .eyebrow{display:flex;align-items:center;gap:15px;font-size:11px;letter-spacing:.24em}
+.hero .eyebrow:before{content:'';width:44px;height:1px;background:currentColor}
+.hero .container h1{font:normal clamp(44px,5.6vw,76px)/1.02 Georgia,serif;letter-spacing:-.052em;margin:0}
+.hero h1 em{display:block;color:#625244}
+.hero .container p{font-size:clamp(16px,1.4vw,19px);max-width:440px;margin:24px 0 28px}
+.haus-photo{margin:0;position:relative}
+.haus-photo img{display:block;width:100%;aspect-ratio:1.04;object-fit:cover;border-radius:48% 48% 4px 4px}
+.haus-photo figcaption{position:absolute;bottom:6%;left:-6%;padding:15px 24px;background:var(--soft);font:italic clamp(17px,1.5vw,22px) Georgia,serif;box-shadow:0 6px 22px #302a2514}
+@media(max-width:800px){
+.hero .container{grid-template-columns:1fr;gap:32px;width:min(90%,540px);padding:36px 0}
+.haus-copy{padding:0}
+.hero .container h1{font-size:clamp(34px,10.6vw,58px)}
+.hero .container p{margin:18px 0 22px}
+.haus-photo img{aspect-ratio:1.5;border-radius:50% 50% 4px 4px / 65% 65% 4px 4px}
+.haus-photo figcaption{left:0;bottom:7%;padding:10px 16px}
+}
 .btn{border-radius:100px;padding:14px 27px}
 .hero .btn:after,.editorial-copy .btn:after{content:'';display:inline-block;width:10px;height:10px;margin-left:14px;background:linear-gradient(currentColor,currentColor) top right/9px 1.5px no-repeat,linear-gradient(currentColor,currentColor) top right/1.5px 9px no-repeat,linear-gradient(135deg,transparent 44%,currentColor 45% 55%,transparent 56%)}
-.print{position:absolute;width:min(20vw,280px);background:var(--soft);padding:10px 10px 16px;box-shadow:0 12px 26px #302a251f,0 1px 3px #302a2517;left:4%;top:10%;max-width:18em;transform:rotate(-7deg);font:italic 21px Georgia,serif}
-.print img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;margin-bottom:12px}
-.print:before{content:'';position:absolute;top:-9px;left:46%;width:21px;height:21px;border-radius:50%;background:radial-gradient(circle at 32% 25%,white,#ded9d1 26%,#625244 85%);box-shadow:2px 4px 5px #302a2540}
-.print.right{left:auto;right:4%;top:auto;bottom:10%;transform:rotate(6deg)}
 section h2{font-family:Georgia,serif;font-weight:400;text-wrap:balance;line-height:1.09}
 section h2 em{letter-spacing:-.045em}
 .services .card h3,.packages .card h3,.step h3{font:italic 26px/1.14 Georgia,serif}
@@ -129,19 +138,12 @@ section h2 em{letter-spacing:-.045em}
 @media(max-width:900px){
 .nav .logo,.nav .logo img{width:80px;height:66px}
 .ribbon{font-size:16px}.ribbon span:after{margin:0 24px}
-.hero{padding:44px 0 34px}
-.hero .container h1{font-size:clamp(39px,10vw,62px)}
-.hero .container p{max-width:440px;font-size:16px;margin-bottom:22px}
-.album{display:flex;justify-content:center;margin:40px auto 0}
-.print,.print.right{position:relative;inset:auto;width:min(40vw,205px);font-size:16px;padding:6px 6px 10px}
-.print.right{margin:8px 0 0 -6px}
-.print img{aspect-ratio:5/4;margin-bottom:7px}
-.print:before{width:15px;height:15px}
+
 }
 @media(prefers-reduced-motion:reduce){.ribbon div{animation:none}.ribbon{overflow:auto}}
 </style></head><body>
 <nav class="nav"><div class="container navin"><a class="logo" href="#top"><img src="haus-monogram.png" alt="Haus Of Assistants monogram"></a><div class="navlinks"><a href="#services">Services</a><a href="#pricing">Pricing</a><a href="#how">How It Works</a><a href="#about">About</a><a href="#enquiry">Enquire</a><a class="btn beige" href="portal.html">Portal Login</a></div><a class="btn mobile" href="portal.html">Portal Login</a></div></nav><div class="ribbon" aria-hidden="true"><div><span>Virtual reception</span><span>Administration</span><span>Customer support</span><span>Haus Of Assistants</span><span>Calm support. Clear systems.</span></div><div><span>Virtual reception</span><span>Administration</span><span>Customer support</span><span>Haus Of Assistants</span><span>Calm support. Clear systems.</span></div></div>
-<header class="hero" id="top"><div class="container"><div class="eyebrow">Let's chat</div><h1><span>Your business</span><span>supported behind the scenes.</span><svg class="stroke" aria-hidden="true" viewBox="0 0 300 14"><path d="M3 10 Q75 2 150 7 T297 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></h1><p>Professional virtual reception, administration and customer support for busy Australian businesses.</p><a class="btn dark" href="#enquiry">Let's Chat</a></div><div class="album" aria-hidden="true"><div class="print "><img src="ChatGPT%20Image%20Sep%2024,%202026%20at%2005_58_30%20PM.png" alt="">Calm support.</div><div class="print right"><img src="ChatGPT%20Image%20Sep%2024,%202026%20at%2005_59_33%20PM.png" alt="">Clear systems.</div></div></header><section class="editorial-band"><div class="editorial-grid"><div class="editorial-image"><img src="ChatGPT%20Image%20Sep%2024,%202026%20at%2005_59_21%20PM.png" alt="Calm professional workspace"></div><div class="editorial-copy"><div class="eyebrow">Calm support. Clear systems.</div><h2>Beautifully organised behind <em>the scenes.</em></h2><p class="lead">Haus Of Assistants gives growing businesses a polished, dependable support layer, with the same attention to detail your customers expect from you.</p><a class="btn dark" href="#services" style="width:max-content">Explore support</a></div></div></section>
+<header class="hero" id="top"><div class="container"><div class="haus-copy"><div class="eyebrow">Let's chat</div><h1>Your business <em>supported behind<br>the scenes.</em></h1><p>Professional virtual reception, administration and customer support for busy Australian businesses.</p><a class="btn dark" href="#enquiry">Let's Chat</a></div><figure class="haus-photo"><img src="ChatGPT%20Image%20Sep%2024,%202026%20at%2005_58_30%20PM.png" alt="Sunlit workspace with a notebook, coffee and laptop" fetchpriority="high"><figcaption>Calm support. Clear systems.</figcaption></figure></div></header><section class="editorial-band"><div class="editorial-grid"><div class="editorial-image"><img src="ChatGPT%20Image%20Sep%2024,%202026%20at%2005_59_21%20PM.png" alt="Calm professional workspace"></div><div class="editorial-copy"><div class="eyebrow">Calm support. Clear systems.</div><h2>Beautifully organised behind <em>the scenes.</em></h2><p class="lead">Haus Of Assistants gives growing businesses a polished, dependable support layer, with the same attention to detail your customers expect from you.</p><a class="btn dark" href="#services" style="width:max-content">Explore support</a></div></div></section>
 <section class="intro"><div class="container"><div class="eyebrow">Take back your time</div><h2>You have a business to run. Let us take care of the admin that keeps <em>it running.</em></h2><p class="lead">Emails. Appointments. Customer enquiries. Follow-ups. CRM updates. Admin. The little things can quickly become a very big part of running a business.</p></div></section>
 <section id="services" class="services"><div class="container"><div class="eyebrow">What we take care of</div><h2>Support where you need <em>it most.</em></h2><div class="grid center-grid"><div class="card"><h3>Virtual Reception</h3><p>A professional point of contact without needing another person in the office.</p><ul class="list"><li>Customer enquiries</li><li>Appointment bookings</li><li>Rescheduling & cancellations</li><li>Appointment confirmations</li><li>Message taking</li><li>Customer follow-up</li></ul></div><div class="card"><h3>Administration</h3><p>The essential behind-the-scenes work that keeps your business organised.</p><ul class="list"><li>Email management</li><li>Calendar management</li><li>Data entry</li><li>Document preparation</li><li>File organisation</li><li>Online research</li><li>General administration</li></ul></div><div class="card"><h3>CRM & Customer Management</h3><p>Keep your customer information accurate, organised and up to date.</p><ul class="list"><li>CRM updates</li><li>Database management</li><li>Lead management</li><li>Customer records</li><li>Lead follow-up</li><li>Database clean-ups</li></ul></div><div class="card"><h3>Customer Support</h3><p>Professional, friendly communication with your customers.</p><ul class="list"><li>Email enquiries</li><li>Customer follow-up</li><li>Booking enquiries</li><li>General customer support</li><li>Feedback & enquiries</li><li>Customer communication</li></ul></div><div class="card"><h3>Business Support</h3><p>Need something a little more tailored? We can also assist with:</p><ul class="list"><li>Social media administration</li><li>Invoicing administration</li><li>Templates & forms</li><li>Business organisation</li><li>Process & workflow support</li></ul></div></div></div></section>
 <section id="pricing" class="packages"><div class="container"><div class="eyebrow">Pricing</div><h2>Support that works around <em>your business.</em></h2><p class="lead">Choose what you need help with. Your allocated hours can be used across the tasks that matter most to you.</p><div class="grid"><div class="card"><h3>ESSENTIAL</h3><div class="price">From $125/week</div><div class="hours">3 hours per week</div><p>Perfect for businesses needing a little extra support to stay organised and on top of their day-to-day tasks.</p><a class="btn" href="#enquiry">Enquire</a></div><div class="card featured"><span class="popular">Most used</span><h3>PROFESSIONAL</h3><div class="price">From $199/week</div><div class="hours">5 hours per week</div><p>More dedicated support for businesses ready to hand over more of their weekly workload.</p><a class="btn dark" href="#enquiry">Enquire</a></div><div class="card"><h3>PREMIUM</h3><div class="price">From $399/week</div><div class="hours">10 hours per week</div><p>Our highest level of ongoing support for businesses wanting a reliable extra set of hands and a true extension of their team.</p><a class="btn" href="#enquiry">Enquire</a></div></div></div></section>
