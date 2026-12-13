@@ -634,8 +634,11 @@ ${esc(row.description||"")}</textarea></label>`;
      if(office)office.legacyClientId=me.client_id;
    }
    if(request!==chatRequest||data().currentSection!=="chat")return;
+   const archivedIds=new Set(role==="client"?[]:ctx.chatClients().filter(c=>c.status==="Archived").map(c=>c.id));
+   const isArchived=c=>!!c&&role!=="client"&&(archivedIds.has(c.id)||(c.role==="client"&&c.status==="Archived"));
+   for(const c of contacts)if(isArchived(c))c.readOnly=true;
    let open=contacts.find(contact=>selectedClientId&&contact.legacyClientId===selectedClientId)
-     ||contacts.find(contact=>contact.id===chatContact)||contacts[0];
+     ||contacts.find(contact=>contact.id===chatContact)||contacts.find(c=>!isArchived(c));
    const markedClients=new Set();
    $("chat-content").innerHTML=`<div class="panel workspace-chat"><div id="direct-chat-contacts" aria-label="Chat contacts"></div><div class="chat-conversation"><h3 id="direct-chat-recipient"></h3><div id="direct-chat-thread" aria-live="polite"></div>
      <p id="direct-chat-restriction" class="muted small" hidden>Client messaging is turned off for your account. You can still read this conversation.</p><form id="direct-chat-form" hidden><label>Message<textarea name="body" rows="2" maxlength="4000" placeholder="Write a message…"></textarea></label><div class="chat-composer-actions"><button class="primary" type="submit">Send message</button></div></form></div></div>`;
@@ -685,8 +688,12 @@ ${esc(row.description||"")}</textarea></label>`;
    }
    function renderContacts(){
      const term=$("chat-search").value.trim().toLowerCase();
-     contactsElement.innerHTML=contacts.filter(contact=>[contact.full_name,contact.company_name,contact.role].join(" ").toLowerCase().includes(term)||contact===open)
-       .map(contact=>`<button type="button" class="chat-contact" aria-pressed="${open?.id===contact.id}" data-chat-contact="${esc(contact.id)}"><strong>${esc(contact.full_name)}</strong><small>${esc(contact.readOnly?"Archived · read only":contact.role)}</small></button>`).join("")||"<p>No matching contacts.</p>";
+     const visible=contacts.filter(contact=>[contact.full_name,contact.company_name,contact.role].join(" ").toLowerCase().includes(term)||contact===open);
+     const archived=visible.filter(isArchived);
+     const renderContact=contact=>`<button type="button" class="chat-contact" aria-pressed="${open?.id===contact.id}" data-chat-contact="${esc(contact.id)}"><strong>${esc(contact.full_name)}</strong><small>${esc(contact.readOnly?"Archived · read only":contact.role)}</small></button>`;
+     const expanded=term||isArchived(open)||contactsElement.querySelector(".archived-chats")?.open;
+     const group=archived.length?`<details class="archived-chats" ${expanded?"open":""}><summary>Archived clients (${archived.length})</summary><div>${archived.map(renderContact).join("")}</div></details>`:"";
+     contactsElement.innerHTML=(visible.filter(c=>!isArchived(c)).map(renderContact).join("")+group)||"<p>No matching contacts.</p>";
      contactsElement.querySelectorAll("[data-chat-contact]").forEach(button=>button.onclick=guard(async()=>{
        open=contacts.find(contact=>contact.id===button.dataset.chatContact);
        chatContact=open.id;form.hidden=true;restriction.hidden=true;form.reset();renderContacts();await loadThread();
