@@ -849,7 +849,8 @@ body{font-size:13px}
 #outreach-count-form legend { margin-bottom: 10px; color: #365542; font-weight: 600 }
 
 /* Haus editorial portal theme */
-body,#app-view,.main,.login-wrap{background:#f7f3ed!important;color:#332117}
+body,#app-view,.main{background:#f7f3ed!important;color:#332117}
+.login-wrap{background-color:#f7f3ed!important;color:#332117}
 #app-view .sidebar{background:#efe6db!important;border-right:1px solid #decebc;box-shadow:none}
 #app-view #nav button.active,.login-card .primary,#app-view .founder-card{background:#392319!important;color:#fff8ee!important}
 #app-view .founder-card :is(blockquote,strong,span){color:#fff8ee!important}
