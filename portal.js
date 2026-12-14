@@ -18,7 +18,91 @@ document.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&!$("modal").classList.contains("hidden"))closeModal();
 });
 function monday(d=new Date()){const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Australia/Brisbane"}).format(d);const x=new Date(today+"T12:00:00");x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}function isoDate(d){const x=new Date(d),y=x.getFullYear(),m=String(x.getMonth()+1).padStart(2,"0"),day=String(x.getDate()).padStart(2,"0");return `${y}-${m}-${day}`}function weekEnd(start){const [y,m,d]=start.split("-").map(Number),x=new Date(y,m-1,d);x.setDate(x.getDate()+6);return isoDate(x)}function hoursFor(cid,start){const end=weekEnd(start);return timeLogs.filter(x=>x.client_id===cid&&x.work_date>=start&&x.work_date<=end).reduce((a,b)=>a+Number(b.minutes||0)/60,0)}
-async function signIn(e){e.preventDefault();const msg=$("login-msg");if(!supabase){msg.textContent="Portal connection is not ready. Please refresh and try again.";return}msg.textContent="Signing in…";const email=$("login-email").value.trim(),password=$("login-password").value;try{const attempt=supabase.auth.signInWithPassword({email,password});const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("LOGIN_TIMEOUT")),10000));const {error}=await Promise.race([attempt,timeout]);if(error){msg.textContent=error.message;return}await boot()}catch(err){if(err?.message==="LOGIN_TIMEOUT"){msg.textContent="Login is taking too long. Checking your session…";try{const {data,error}=await supabase.auth.getSession();if(!error&&data?.session){await boot();return}}catch{}msg.textContent="The portal couldn’t connect. Refresh the page and try signing in again."}else{msg.textContent=err?.message||"Unable to log in. Please try again.";console.error("Portal login error",err)}}}$("login-form").addEventListener("submit",signIn);$("forgot-btn").onclick=async()=>{const email=$("login-email").value.trim();if(!email)return $("login-msg").textContent="Enter your email address first.";const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});$("login-msg").textContent=error?error.message:"Password reset instructions have been sent if that email is registered."};$("logout").onclick=async()=>{await supabase?.auth.signOut();location.reload()};
+async function signIn(e){e.preventDefault();const msg=$("login-msg");if(!supabase){msg.textContent="Portal connection is not ready. Please refresh and try again.";return}msg.textContent="Signing in…";const email=$("login-email").value.trim(),password=$("login-password").value;try{const attempt=supabase.auth.signInWithPassword({email,password});const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("LOGIN_TIMEOUT")),10000));const {error}=await Promise.race([attempt,timeout]);if(error){msg.textContent=error.message;return}await boot()}catch(err){if(err?.message==="LOGIN_TIMEOUT"){msg.textContent="Login is taking too long. Checking your session…";try{const {data,error}=await supabase.auth.getSession();if(!error&&data?.session){await boot();return}}catch{}msg.textContent="The portal couldn’t connect. Refresh the page and try signing in again."}else{msg.textContent=err?.message||"Unable to log in. Please try again.";console.error("Portal login error",err)}}}$("login-form").addEventListener("submit",signIn);
+function setupPasswordRecovery(){
+ const login=$("login-form"), forgot=$("forgot-btn"), card=login.parentElement;
+ const title=card.querySelector("h1"), subtitle=card.querySelector("p");
+ const original=[title.textContent,subtitle.textContent];
+ forgot.hidden=false;
+ forgot.style.cssText="display:block;margin:14px auto 0;color:#51392c;font-size:14px;padding:6px";
+ login.insertAdjacentHTML("afterend",`
+ <form id="hoa-recovery" hidden>
+ <label>Email address<input id="hoa-email" type="email" autocomplete="email" required></label>
+ <label>New password<input id="hoa-pass" type="password" autocomplete="new-password" minlength="8" required></label>
+ <label>Confirm new password<input id="hoa-confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+ <button type="submit" class="primary wide">Send reset link</button>
+ <div class="msg" role="status"></div>
+ <button type="button" class="link-btn">Back to login</button>
+ </form>`);
+ const form=$("hoa-recovery"),email=$("hoa-email"),pass=$("hoa-pass"),confirm=$("hoa-confirm");
+ const send=form.querySelector("button"),back=form.querySelector(".link-btn"),msg=form.querySelector(".msg");
+ back.style.cssText=forgot.style.cssText;
+ let recoveryUser=null;
+ function show(user=null,message=""){
+   recoveryUser=user;
+   login.hidden=true;form.hidden=false;
+   title.textContent=user?"New password":"Forgot password?";
+   subtitle.textContent=user?"Choose a password with at least 8 characters.":"Enter your portal email and we’ll send you a reset link.";
+   for(const field of [email,pass,confirm])field.disabled=field.parentElement.hidden=(field===email?!!user:!user);
+   email.value=$("login-email").value.trim();
+   send.textContent=user?"Save new password":"Send reset link";
+   msg.textContent=message;
+   (user?pass:email).focus();
+ }
+ forgot.onclick=()=>show();
+ async function finish(message){
+   if(recoveryUser){
+     const {error}=await supabase.auth.signOut({scope:"local"});
+     if(error)throw error;
+   }
+   if(!recoveryUser)$("login-email").value=email.value;
+   recoveryUser=null;
+   form.reset();form.hidden=true;login.hidden=false;
+   [title.textContent,subtitle.textContent]=original;
+   $("login-password").value="";
+   $("login-msg").textContent=message;
+   $("login-email").focus();
+ }
+ back.onclick=()=>finish("").catch(()=>msg.textContent="Couldn’t sign out. Please try again.");
+ form.onsubmit=async event=>{
+   event.preventDefault();
+   if(send.disabled)return;
+   send.disabled=back.disabled=true;
+   try{
+     if(!recoveryUser){
+       msg.textContent="Sending…";
+       const {error}=await supabase.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:location.origin+location.pathname});
+       msg.textContent=error?"Couldn’t send the link. Please wait a minute and try again.":"If this email is registered, check your inbox or junk folder for a reset link.";
+     }else{
+       if(pass.value!==confirm.value){msg.textContent="Passwords don’t match. Please try again.";return;}
+       const {data}=await supabase.auth.getSession();
+       if(data.session?.user?.id!==recoveryUser){show(null,"Your session changed. Request a new link.");return;}
+       msg.textContent="Saving…";
+       const {error}=await supabase.auth.updateUser({password:pass.value});
+       if(error){msg.textContent=error.message;return;}
+       await finish("Password updated. Log in with your new password.");
+     }
+   }catch{msg.textContent="Please check your connection and try again.";}
+   finally{send.disabled=back.disabled=false;}
+ };
+ const hash=new URLSearchParams(location.hash.slice(1)),query=new URLSearchParams(location.search);
+ const expired=hash.get("error_code")==="otp_expired"||query.get("error_code")==="otp_expired";
+ if(!expired&&hash.get("type")!=="recovery")return false;
+ login.hidden=true;
+ title.textContent="Checking link…";subtitle.textContent="";
+ (async()=>{
+   let valid=null;
+   try{
+     const {data}=await supabase.auth.getSession();
+     if(!expired&&data.session?.access_token&&data.session.access_token===hash.get("access_token"))valid=data.session.user.id;
+   }catch{}
+   history.replaceState(null,"",location.pathname);
+   show(valid,valid?"":"This link is invalid or has expired. Request a new one below.");
+ })();
+ return true;
+}
+const handlingRecovery=setupPasswordRecovery();
+$("logout").onclick=async()=>{await supabase?.auth.signOut();location.reload()};
 $("mobile-menu").onclick=()=>document.querySelector(".sidebar").classList.toggle("open");$("sidebar-toggle").onclick=()=>$("app-view").classList.toggle("sidebar-collapsed");document.querySelectorAll("#nav button[data-section]").forEach(b=>b.onclick=()=>go(b.dataset.section,true));document.querySelectorAll("[data-section-jump]").forEach(b=>b.onclick=()=>go(b.dataset.sectionJump));
 let sidebarSeen=null,sidebarSeenKey="",directUnreadRows=[],sidebarChatTimer;
 const sidebarRecordSections=["tasks","staff-workspace","files","invoices","time"];
@@ -468,4 +552,4 @@ const upgrades=setupUpgrades({
  }
 });
 $("time-client-filter").onchange=renderTime;
-boot();
+if(!handlingRecovery)boot();
