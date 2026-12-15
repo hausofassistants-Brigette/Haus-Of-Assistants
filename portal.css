@@ -902,3 +902,30 @@ body,#app-view,.main{background:#f7f3ed!important;color:#332117}
 .archived-chats summary{font-size:13px;font-weight:600;cursor:pointer;padding:9px 4px;color:#624932}
 .archived-chats>div{display:grid;gap:6px;margin-top:6px}
 @media(max-width:760px){#direct-chat-contacts:has(.archived-chats[open]){grid-auto-flow:row;grid-template-columns:1fr;max-height:220px;justify-content:stretch}}
+
+.subnav{margin-bottom:14px}.finance-entry{width:100%;margin-bottom:18px}.finance-entry a{display:inline-block;text-decoration:none}
+.plan-grid{display:grid;grid-template-columns:minmax(310px,.9fr) minmax(0,1.2fr);gap:20px;align-items:start}
+.plan-grid .panel{margin:0;min-width:0}
+.plan-bar,.plan-tabs,.plan-row{display:flex;align-items:center;gap:10px}
+.plan-bar{justify-content:space-between}.plan-bar h3{margin:0}
+.plan-days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:3px;margin:18px 0}
+.plan-days small{color:#76675e;font-size:11px;margin-bottom:6px}
+.plan-days button,.plan-tabs button,.plan-row button{cursor:pointer;background:transparent;border:0;color:#392319;font:inherit;padding:0}
+.plan-days button{position:relative;min-width:0;height:42px;border-radius:12px;font-size:14px}
+.plan-days button.is-today{box-shadow:inset 0 0 0 1px #ab8466}
+.plan-days i{position:absolute;bottom:5px;left:calc(50% - 2px);width:5px;height:5px;border-radius:50%;background:currentColor}
+.plan-tabs{gap:4px;flex-wrap:wrap;margin-bottom:20px}.plan-tabs button{border-radius:18px;padding:8px 10px;font-size:13px}
+.plan-days button:hover,.plan-tabs button:hover{background:#f1e8de}
+.plan-grid button[aria-pressed=true]{background:#392319;color:#fff}
+.plan-row{border-top:1px solid #ebe1d7;padding:14px 0;align-items:flex-start}
+.plan-row input[type=checkbox]{width:18px;height:18px;margin:2px 3px 0 0;accent-color:#533b2b;flex:none;cursor:pointer}
+.plan-row button{flex:1;text-align:left;overflow-wrap:anywhere;min-width:0}
+.plan-row input:checked+button strong{text-decoration:line-through;opacity:.6}
+.plan-row small,.plan-row span{display:block;margin-top:5px;color:#75685e;font-size:13px;white-space:pre-wrap}
+.plan-row small.late,#section-planner [role=alert]{color:#9c3828}
+#section-planner dialog{width:min(440px,94vw);padding:24px;border:1px solid #ded3c8;border-radius:20px;color:#392319;background:#fffdf9;max-height:90dvh;overflow:auto;margin:auto}
+#section-planner dialog::backdrop{background:#2c20195c}
+.plan-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.plan-fields label,.plan-fields input{min-width:0}
+#section-planner dialog .plan-bar{flex-wrap:wrap}#section-planner dialog .primary{width:auto}
+@media(max-width:940px){.plan-grid{grid-template-columns:minmax(0,1fr)}.plan-grid .panel{padding:14px}.plan-days{gap:1px}}
+@media(max-width:460px){.plan-fields{grid-template-columns:1fr}.plan-tabs button{padding:7px;font-size:12px}}

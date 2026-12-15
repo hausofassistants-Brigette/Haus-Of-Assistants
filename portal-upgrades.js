@@ -203,7 +203,7 @@ export function setupUpgrades(ctx) {
      const items=shared?.checklist?.length?shared.checklist:checklist.map(name=>({name,done:false}));
      content.innerHTML=`<div class="two-col knowledge-columns"><section class="panel knowledge-reference"><h3>Knowledge hub</h3>
        ${details.map(([key,value])=>`<div class="upgrade-row"><strong>${esc(key)}</strong><p class="shared-note">${esc(value)}</p></div>`).join("")||'<p class="muted">No shared details yet.</p>'}</section>
-       <section class="panel knowledge-onboarding"><h3>Onboarding</h3><progress class="knowledge-progress" aria-label="Onboarding progress" value="${items.filter(item=>item.done).length}" max="${items.length}"></progress>${items.map(item=>`<div class="knowledge-check-row"><span>${esc(item.name)}</span><small class="badge ${item.done?"active":""}">${item.done?"Complete":"To do"}</small></div>`).join("")}</section></div>`;
+       <details class="panel knowledge-block knowledge-onboarding"><summary>Onboarding</summary><progress class="knowledge-progress" aria-label="Onboarding progress" value="${items.filter(item=>item.done).length}" max="${items.length}"></progress>${items.map(item=>`<div class="knowledge-check-row"><span>${esc(item.name)}</span><small class="badge ${item.done?"active":""}">${item.done?"Complete":"To do"}</small></div>`).join("")}</details></div>`;
  }
 
  async function clientHub(client,panel=null,isCurrent=()=>true){
@@ -219,7 +219,7 @@ export function setupUpgrades(ctx) {
        return `<label class="knowledge-field"><span class="knowledge-field-title">${esc(label)}</span><span class="knowledge-field-input" data-note-text="${value}"><textarea name="hub-${i}" rows="3">
 ${value}</textarea></span></label>`;
      }).join("")}</div></details>
-     <details class="knowledge-block knowledge-onboarding" open><summary>Onboarding · <strong id="onboarding-percent"></strong></summary><progress class="knowledge-progress" id="onboarding-progress" max="100" value="0" aria-label="Onboarding progress"></progress><div id="onboarding-checks"></div>
+     <details class="knowledge-block knowledge-onboarding"><summary>Onboarding · <strong id="onboarding-percent"></strong></summary><progress class="knowledge-progress" id="onboarding-progress" max="100" value="0" aria-label="Onboarding progress"></progress><div id="onboarding-checks"></div>
      <div class="table-actions"><input id="custom-checklist-item" placeholder="New checklist item"><button type="button" class="mini" id="add-checklist-item">Add item</button></div></details>
      <details class="knowledge-block knowledge-reports"><summary>Weekly performance reports</summary><p class="muted small">Automatic delivery is recorded as a preference. Delivery is disabled in beta.</p>
      <label><input type="checkbox" name="automatic_reports" ${saved.automatic_reports?"checked":""}> Automatic weekly report delivery</label>
