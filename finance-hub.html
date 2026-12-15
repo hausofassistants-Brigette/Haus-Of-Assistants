@@ -1,4 +1,10 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finance & Tax | Haus of Assistants</title><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="finance-hub.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finance & Tax | Haus of Assistants</title><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="finance-hub.css"><style>
+.billing-switch{display:grid;grid-template-columns:1fr 1fr;padding:4px;gap:4px;background:#ede4da;border:1px solid #d9cbbc;border-radius:15px}
+.billing-switch button{cursor:pointer;background:transparent;color:#392319;border:none;padding:12px 4px;font:600 14px/1.3 Inter,Arial,sans-serif;border-radius:11px}
+.billing-switch button:hover{background:#fff9f2}
+.billing-switch button[aria-pressed=true]{background:#392319;color:white}
+.billing-switch button:focus-visible{outline:2px solid #946745;outline-offset:2px}
+</style></head><body>
 <div id="finance-login" class="finance-login">Checking your administrator access…</div>
 <div id="finance-app" class="finance-shell" hidden>
 <aside class="finance-sidebar"><div class="finance-brand"><img src="haus-of-assistants-logo.png" alt="Haus of Assistants"><div><strong>HAUS OF ASSISTANTS</strong><small>ADMIN WORKSPACE</small></div></div>
@@ -12,7 +18,7 @@
 <button data-tab="reports"><span>▧</span> Reports & exports</button>
 <button data-tab="settings"><span>⚙</span> Business settings</button></nav>
 <div class="finance-sidebar-bottom"><span class="finance-status-dot"></span> Private admin finance <small>GST: not registered</small></div></aside>
-<div class="finance-main"><header class="finance-top"><div><div class="finance-eyebrow">HAUS OF ASSISTANTS / FINANCE</div><h1 id="finance-title">Your financial overview</h1><p id="finance-subtitle">Everything your business earns, spends and puts aside, all in one place.</p></div><div class="finance-top-actions"><span class="finance-preview-pill">ADMIN FINANCE</span><label>Financial year <select id="f-year"><option value="2026">2026–27</option><option value="2025">2025–26</option><option value="2027">2027–28</option></select></label></div></header>
+<div class="finance-main"><header class="finance-top"><div><div class="finance-eyebrow">HAUS OF ASSISTANTS / FINANCE</div><h1 id="finance-title">Your financial overview</h1><p id="finance-subtitle">Everything your business earns, spends and puts aside, all in one place.</p></div><div class="finance-top-actions"><span class="finance-preview-pill">ADMIN FINANCE</span><label>Financial year <select id="f-year"><option value="2026">2026–27</option><option value="2025">2025–26</option><option value="2027">2027–28</option></select></label></div></header><div style="margin-bottom:18px"><div class="billing-switch" role="group" aria-label="Account views"><button type="button" aria-pressed="false" onclick="location.href='/portal?view=account'">Account</button><button type="button" aria-pressed="true" aria-disabled="true">Finance &amp; Tax</button></div></div>
 <div class="finance-content">
 <div class="finance-notice">Your private finance workspace. Expenses, receipts and tax savings transfers are saved securely. GST calculations are disabled while you are not registered.</div>
 <section class="finance-tab" data-panel="dashboard"><div class="finance-hero"><div><div class="finance-eyebrow">YOUR BUSINESS AT A GLANCE</div><h2>Keep your business<br><em>beautifully in balance.</em></h2><p>See what has been invoiced, what is still owing and what you may want to set aside for tax.</p></div><div class="finance-hero-mark">H<span>✦</span></div></div>
