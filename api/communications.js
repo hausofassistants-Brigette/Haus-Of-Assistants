@@ -1,4 +1,9 @@
-import {letter,personalise} from '../letter.mjs'
+// Inline renderer for the standalone serverless function. Keep in sync with letter.mjs.
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+const personalise=(s,name)=>s.replaceAll('[Name]',()=>name?.trim().split(/\s+/)[0]||'there')
+function letter(message,logo='https://haus-of-assistants.vercel.app/haus-of-assistants-logo.png'){
+ return `<div style="max-width:560px;margin:auto;background:white;color:#392b25;padding:26px 9%;font:15px/1.65 Arial,sans-serif;overflow-wrap:anywhere"><div style="text-align:center;border-bottom:1px solid #e9dfd5;padding-bottom:17px"><img width="102" alt="Haus of Assistants" src="${logo}"></div><div style="padding:20px 0">${esc(message).replaceAll('\n','<br>')}</div><div style="border-top:1px solid #e9dfd5;text-align:center;padding-top:18px;font-size:10px;letter-spacing:3px">HAUS OF ASSISTANTS</div></div>`
+}
 const base='https://qitbfjlsebdkejsnzcap.supabase.co'
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})}
