@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Client communications | Haus of Assistants</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f5f1;color:#392b24;margin:0;font:14px/1.5 Arial,sans-serif}main,header{max-width:1250px;margin:auto;padding:20px 4%}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #ddd3cc}small,aside{color:#705f54}aside{background:#eee5d9;padding:11px 15px;border-radius:10px;margin:10px 0 22px}h1,h2{font:normal 34px Georgia;margin:10px 0 18px}h2{font-size:22px;margin:0}b.brand{font:15px Georgia;letter-spacing:3px}nav{justify-content:start;margin:16px 0}button,input,textarea,select{font:inherit;color:inherit;padding:10px 13px;border-radius:10px;border:1px solid #ded6cf;background:white}button,a{cursor:pointer;color:#483125}button:hover{border-color:#987b64}button.on,.primary{background:#412c22;color:white}button:disabled{opacity:.5;cursor:default}section{display:grid;grid-template-columns:1fr 1fr;gap:22px}article,dialog{min-width:0;background:white;border:1px solid #e6ded7;padding:22px;border-radius:18px}article+article{background:#eee9e2}label{display:block;margin:14px 0 6px;font-weight:bold}input:not([type=checkbox]),textarea{width:100%}textarea{line-height:1.6;resize:vertical;min-height:310px}input[type=checkbox]{accent-color:#523c30}#people{max-height:145px;overflow:auto;display:flex;gap:7px;flex-wrap:wrap}#people label{font-weight:400;border-radius:9px;background:#f6f3ef;padding:7px 10px;margin:0}#people label:has(:checked){background:#e8ddcf}#paper{max-height:640px;overflow:auto;border-radius:9px}#heading{overflow-wrap:anywhere;margin:14px 0}#status{color:#754329;min-height:22px}dialog{width:min(490px,93vw);overflow-wrap:anywhere}dialog::backdrop{background:#291f1966}.item{padding:15px 0;border-bottom:1px solid #ddd;overflow-wrap:anywhere}.item div{min-width:0}#list{background:white}#msg{white-space:pre-wrap}#actions{margin-top:16px}select{max-width:100%}[hidden]{display:none!important}@media(max-width:790px){section{grid-template-columns:1fr}article{padding:14px}h1{font-size:28px}button{padding:9px}header{padding:16px}#paper{max-height:none}}
+</style>
+<header><b class="brand">HAUS OF ASSISTANTS</b><a id="back" href="/portal">← Back to portal</a></header>
+<main><h1>Client communications</h1><div id="status" role="status">Checking administrator access…</div>
+<div id="app" hidden>
+<aside id="banner"></aside><nav><button id="compose">Compose</button><button id="drafts">Drafts</button><button id="scheduled">Scheduled</button><button id="history">History</button></nav>
+<section id="editor"><article><div class="row"><h2>Your email</h2><button id="new">New draft</button></div>
+<div class="row"><label for="all"><input type="checkbox" id="all"> All active clients</label><small id="count"></small></div>
+<div id="people"></div><label for="subject">Subject</label><input id="subject" maxlength="180">
+<div class="row"><label for="body">Message</label><button id="name">+ First name</button></div>
+<textarea id="body" maxlength="12000"></textarea>
+<label for="when">Schedule for Brisbane time (optional)</label><input id="when" type="datetime-local">
+<div id="actions" class="row"><button id="save">Save draft</button><button id="test">Preview test</button><button class="primary" id="review">Review</button></div>
+<p id="feedback" role="status"></p></article>
+<article><div class="row"><h2>Email preview</h2><select id="sample" aria-label="Preview as"></select></div><div id="heading"></div><div id="paper"></div></article></section>
+<article id="list" hidden></article></div></main>
+<dialog id="confirm"><h2 id="title"></h2><p id="msg"></p><div class="row"><button id="close">Back</button><button id="ok" class="primary">Confirm</button></div></dialog>
+<script src="config.js"></script>
+<script type="module" src="./communications.mjs"></script></html>

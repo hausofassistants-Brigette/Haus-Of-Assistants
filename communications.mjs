@@ -1,0 +1,141 @@
+import {initial,esc,letter,personalise} from './letter.mjs'
+const offline=false
+const $=id=>document.getElementById(id)
+let demo=true, auth, key, people=[], docs=[], current, dirty=false, busy=false, logo='./haus-of-assistants-logo.png'
+const uid=()=>crypto.randomUUID()
+const say=t=>{$('status').textContent=t;$('feedback').textContent=t}
+async function api(action,data={}){
+ const token=(await auth.auth.getSession()).data.session?.access_token
+ if(!token)throw Error('Please sign in again.')
+ const r=await fetch('/api/communications',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,...data})})
+ const result=await r.json()
+ if(!r.ok)throw Error(result.error||'Could not save. Please check history before retrying.')
+ return result
+}
+const fresh=()=>({id:uid(),subject:'',body:'',ids:[],when:'',state:'draft'})
+const time=d=>new Date(d).toLocaleString('en-AU',{timeZone:'Australia/Brisbane',dateStyle:'medium',timeStyle:'short'})+' AEST'
+function storeDocs(next){
+ if(demo)localStorage.setItem(key,JSON.stringify(next))
+ docs=next
+}
+function commit(doc){storeDocs([doc,...docs.filter(x=>x.id!==doc.id)])}
+function read(){
+ return {...current,subject:$('subject').value.trim(),body:$('body').value,ids:[...$('people').querySelectorAll(':checked')].map(x=>x.value),when:$('when').value}
+}
+function preview(){
+ const d=read(), name=people.find(p=>p.id===$('sample').value)?.name||'Alex'
+ $('heading').textContent=personalise(d.subject,name)
+ $('paper').innerHTML=letter(personalise(d.body,name),logo)
+ $('count').textContent=d.ids.length+' selected'
+ $('all').checked=!!people.length&&d.ids.length===people.length
+ $('all').indeterminate=!!d.ids.length&&d.ids.length<people.length
+ $('review').textContent=d.when?'Review schedule':'Review email'
+}
+function openDraft(d){
+ current=d;dirty=false
+ for(const k of ['subject','body','when'])$(k).value=d[k]||''
+ $('people').innerHTML=people.map(p=>'<label><input type="checkbox" value="'+esc(p.id)+'" '+(d.ids.includes(p.id)?'checked':'')+'> '+esc(p.name)+'</label>').join('')
+ $('sample').value=d.ids.find(id=>people.some(p=>p.id===id))||people[0]?.id||''
+ view('compose');preview();say('Draft • No delivery scheduled')
+}
+function question(title,msg,label,action){
+ $('title').textContent=title;$('msg').textContent=msg;$('ok').textContent=label;$('ok').hidden=!action
+ $('ok').onclick=async()=>{$('confirm').close();await run(action)}
+ $('confirm').showModal()
+}
+$('close').onclick=()=>$('confirm').close()
+async function run(fn){
+ if(busy)return
+ busy=true;$('app').inert=true
+ try{await fn()}catch(e){say(e.message)}finally{busy=false;$('app').inert=false}
+}
+async function save(){
+ if(!dirty)return
+ const doc={...read(),updated:new Date().toISOString()}
+ if(!demo)await api('save',{doc})
+ commit(doc);current=doc;dirty=false;say('Draft saved')
+}
+async function dispatch(d,test){
+ if(test){await api('test',{doc:d});say('Test submitted to your admin inbox only.');return}
+ if(!demo){
+  const result=await api('send',{doc:d})
+  commit(result.doc)
+ }else commit({...d,state:d.when?'scheduled':'simulated',updated:new Date().toISOString(),results:people.filter(p=>d.ids.includes(p.id)).map(p=>({name:p.name,status:d.when?'Simulated schedule':'Simulated only'}))})
+ openDraft(fresh());view(d.when?'scheduled':'history')
+ say(demo?'Simulation saved. No email will leave this device.':'Review individual recipient statuses below.')
+}
+async function review(test){
+ const d=read()
+ if(!d.subject||!d.body.trim())throw Error('Add a subject and message first.')
+ if(!test&&!d.ids.length)throw Error('Select at least one recipient first.')
+ const t=Date.parse(d.when+':00+10:00')
+ if(!test&&d.when&&!(t>Date.now()+60000&&t<=Date.now()+30*86400000))throw Error('Choose a Brisbane time between 1 minute and 30 days from now.')
+ await save()
+ const names=people.filter(p=>d.ids.includes(p.id)).map(p=>p.name+' <'+p.email+'>').join('\n')
+ const title=test?'Admin test':d.when?'Review schedule':'Review email'
+ const details=test?'Your admin inbox only':(d.when?time(t):'Immediately')+'\nOne private email per recipient\n'+names
+ question(title,d.subject+'\n\n'+details+(demo?'\n\nPreview only. No emails will be sent.':''),demo?(test?'Close preview':'Simulate only'):(test?'Send test to me':d.when?'Confirm schedule':'Confirm send'),demo&&test?null:()=>dispatch(d,test))
+}
+function view(tab){
+ for(const id of ['compose','drafts','scheduled','history'])$(id).classList.toggle('on',tab===id)
+ $('list').hidden=tab==='compose';$('editor').hidden=tab!=='compose'
+ if(tab==='compose')return
+ const entries=docs.filter(d=>tab==='drafts'?d.state==='draft':tab==='scheduled'?d.state==='scheduled':d.state!=='draft')
+ $('list').replaceChildren()
+ if(!entries.length)$('list').textContent='No '+(tab==='history'?'email activity':tab==='drafts'?'saved drafts':'scheduled emails')+' yet.'
+ for(const d of entries){
+  const el=document.createElement('div');el.className='row item'
+  const detail=(d.results||[]).map(r=>r.name+' · '+r.status).join(', ')
+  el.innerHTML='<div><strong>'+esc(d.subject||'Untitled')+'</strong><br><small>'+esc([d.state,d.when?d.when.replace('T',' ')+' AEST':d.updated?time(d.updated):'',detail].filter(Boolean).join(' · '))+'</small></div>'
+  function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;el.append(b)}
+  if(d.state==='draft')button('Edit',()=>openDraft(d))
+  else button('View',()=>question(d.subject,d.body+'\n\n'+detail,'',null))
+  if(d.state==='scheduled')button('Cancel schedule',()=>question('Cancel schedule?',d.subject,'Confirm cancellation',async()=>{
+    commit(demo?{...d,state:'cancelled',results:[]}:(await api('cancel',{id:d.id})).doc)
+    view('history');say('Check the updated status below.')
+  }))
+  $('list').append(el)
+ }
+}
+async function start(){
+ if(!offline){
+  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')
+  const cfg=window.HOA_CONFIG
+  auth=createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY)
+  const {data:{user}}=await auth.auth.getUser()
+  if(!user)throw Error('Sign in to the portal as an administrator to continue.')
+  const {data:p}=await auth.from('profiles').select('role,status').eq('id',user.id).single()
+  if(p?.role!=='admin'||p.status!=='Active')throw Error('Administrator access required.')
+  auth.auth.onAuthStateChange((_,s)=>{if(s?.user.id!==user.id)location.replace('/portal')})
+  key='hoa-preview-v1-'+user.id
+  if(!cfg.BETA){
+   const data=await api('load');people=data.people;docs=data.docs;demo=false;logo=undefined
+  }
+ }else{$('back').remove();key='hoa-offline-v1'}
+ if(demo){
+  people=['Alex Green','Sam Riley','Mia Rose','Charlie Lee'].map((name,i)=>({name,id:String(i),email:'sample'+i+'@example.invalid'}))
+  docs=JSON.parse(localStorage.getItem(key)||'null')||[{...fresh(),...initial}]
+  $('banner').textContent='Private preview  •  Sample clients only. Drafts stay in this browser. Tests and schedules are simulations and cannot send email.'
+ }else{
+  $('banner').textContent='Admin only  •  Times are Brisbane time. Each client receives a separate email.'
+  $('test').textContent='Review test'
+ }
+ $('sample').innerHTML=people.map(p=>'<option value="'+esc(p.id)+'">Preview as '+esc(p.name.split(' ')[0])+'</option>').join('')
+ $('sample').onchange=preview
+ $('editor').oninput=e=>{
+  if(e.target===$('sample'))return
+  if(e.target===$('all'))for(const x of $('people').querySelectorAll('input'))x.checked=e.target.checked
+  if(e.target.closest('#people')&&e.target.checked)$('sample').value=e.target.value
+  dirty=true;preview();say('Unsaved changes')
+ }
+ $('name').onclick=()=>{let b=$('body');b.setRangeText('[Name]',b.selectionStart,b.selectionEnd,'end');b.focus();b.dispatchEvent(new Event('input',{bubbles:true}))}
+ $('save').onclick=()=>run(async()=>{dirty=true;await save()})
+ $('new').onclick=()=>run(async()=>{await save();openDraft(fresh())})
+ for(const id of ['compose','drafts','scheduled','history'])$(id).onclick=()=>run(async()=>{await save();view(id)})
+ $('review').onclick=()=>run(()=>review(false))
+ $('test').onclick=()=>run(()=>review(true))
+ window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+ $('app').hidden=false
+ openDraft(docs.find(d=>d.state==='draft')||{...fresh(),...initial})
+}
+start().catch(e=>say(e.message))
