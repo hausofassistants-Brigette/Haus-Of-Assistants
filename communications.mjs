@@ -76,9 +76,75 @@ async function review(test){
  const details=test?'Your admin inbox only':(d.when?time(t):'Immediately')+'\nOne private email per recipient\n'+names
  question(title,d.subject+'\n\n'+details+(demo?'\n\nPreview only. No emails will be sent.':''),demo?(test?'Close preview':'Simulate only'):(test?'Send test to me':d.when?'Confirm schedule':'Confirm send'),demo&&test?null:()=>dispatch(d,test))
 }
+let invoices=[],historyNotice='',revision=0
+async function refreshHistory(){
+ const request=++revision
+ historyNotice='Loading history…'
+ renderHistory()
+ try{
+  if(offline){
+   invoices=['Invoice sent','Payment confirmation','Overdue reminder'].map((kind,i)=>({
+    subject:'DEMO 00'+(i+1)+' · '+kind,client:people[i].name,to:people[i].email,
+    created_at:new Date(Date.now()-(i+1)*86400000).toISOString(),status:'Simulated',body:'Sample invoice activity only. No email was sent.'
+   }))
+  }else if(demo){
+   const {data,error}=await auth.from('simulated_email').select('*').order('created_at',{ascending:false}).limit(100)
+   if(error)throw error
+   invoices=data.map(row=>({...row,to:row.recipient}))
+  }else{
+   const token=(await auth.auth.getSession()).data.session?.access_token
+   if(!token)throw Error()
+   const r=await fetch('/api/email-history',{headers:{Authorization:'Bearer '+token},cache:'no-store'})
+   if(!r.ok)throw Error()
+   const data=await r.json()
+   if(request!==revision)return
+   invoices=data.emails
+  }
+  historyNotice=offline?'Sample records only. No emails were sent.':'Includes up to 100 recent invoice emails. All times are Brisbane time.'
+ }catch{historyNotice='Invoice history unavailable. Try Refresh again.'}
+ if(request===revision&&!$('tools').hidden)renderHistory()
+}
+function renderHistory(){
+ if($('tools').hidden)return
+ const rows=invoices.map(r=>({kind:'Invoices',subject:r.subject||'Invoice email',status:r.status||'Unknown',at:r.created_at,
+  who:[r.client,r.to].filter(Boolean).join(' · '),body:[r.invoice_number,r.body,r.error].filter(Boolean).join('\n')}))
+ for(const d of docs.filter(d=>d.state!=='draft')){
+  const kind=d.state==='test'?'Tests':'Announcements'
+  for(const r of d.results?.length?d.results:[{name:'',status:d.state}]){
+   rows.push({kind,subject:personalise(d.subject,r.name),who:[r.name,r.email].filter(Boolean).join(' · '),
+   status:r.status||d.state,at:d.updated,body:(d.when?'Scheduled for '+d.when.replace('T',' ')+' AEST\n\n':'')+personalise(d.body,r.name)})
+  }
+ }
+ const q=$('search').value.toLowerCase().trim(),type=$('type').value
+ const visible=rows.filter(x=>(!type||x.kind===type)&&[x.subject,x.who,x.status,x.kind].join(' ').toLowerCase().includes(q))
+ visible.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))
+ $('info').textContent=historyNotice
+ $('list').replaceChildren()
+ if(!visible.length)$('list').textContent='No matching emails.'
+ for(const r of visible){
+  const el=document.createElement('div');el.className='row item'
+  const date=r.at?time(r.at):'Date unavailable'
+  el.innerHTML='<div><small>'+esc(r.kind)+' · '+esc(date)+'</small><br><strong>'+esc(r.subject)+'</strong><br>'+esc(r.who)+'</div><button>View details</button>'
+  const button=el.querySelector('button')
+  button.textContent=(r.status||'Unknown')+'  ›'
+  button.setAttribute('aria-label','View details for '+r.subject+' · '+r.status)
+  button.onclick=()=>question(r.subject,[date,r.who,r.status,r.body].filter(Boolean).join('\n\n'),'',null)
+  $('list').append(el)
+ }
+}
+$('search').oninput=renderHistory
+$('type').onchange=renderHistory
+$('refresh').onclick=()=>run(async()=>{
+ if(!demo)docs=(await api('load')).docs
+ await refreshHistory()
+})
+
 function view(tab){
+ if(tab!=='compose')say('')
  for(const id of ['compose','drafts','scheduled','history'])$(id).classList.toggle('on',tab===id)
  $('list').hidden=tab==='compose';$('editor').hidden=tab!=='compose'
+ $('tools').hidden=tab!=='history'
+ if(tab==='history'){refreshHistory();return}
  if(tab==='compose')return
  const entries=docs.filter(d=>tab==='drafts'?d.state==='draft':tab==='scheduled'?d.state==='scheduled':d.state!=='draft')
  $('list').replaceChildren()

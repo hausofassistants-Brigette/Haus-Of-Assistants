@@ -5,7 +5,7 @@
 <header><b class="brand">HAUS OF ASSISTANTS</b><a id="back" href="/portal">← Back to portal</a></header>
 <main><h1>Client communications</h1><div id="status" role="status">Checking administrator access…</div>
 <div id="app" hidden>
-<aside id="banner"></aside><nav><button id="compose">Compose</button><button id="drafts">Drafts</button><button id="scheduled">Scheduled</button><button id="history">History</button></nav>
+<aside id="banner"></aside><nav><button id="compose">Compose</button><button id="drafts">Drafts</button><button id="scheduled">Scheduled</button><button id="history">Email History</button></nav>
 <section id="editor"><article><div class="row"><h2>Your email</h2><button id="new">New draft</button></div>
 <div class="row"><label for="all"><input type="checkbox" id="all"> All active clients</label><small id="count"></small></div>
 <div id="people"></div><label for="subject">Subject</label><input id="subject" maxlength="180">
@@ -15,7 +15,7 @@
 <div id="actions" class="row"><button id="save">Save draft</button><button id="test">Preview test</button><button class="primary" id="review">Review</button></div>
 <p id="feedback" role="status"></p></article>
 <article><div class="row"><h2>Email preview</h2><select id="sample" aria-label="Preview as"></select></div><div id="heading"></div><div id="paper"></div></article></section>
-<article id="list" hidden></article></div></main>
+<div id="tools" hidden><div class="row"><input type="search" id="search" style="flex:1;min-width:200px" placeholder="Search name, email, subject or status" aria-label="Search email history"><select id="type" aria-label="Email type"><option value="">All emails</option><option>Invoices</option><option>Announcements</option><option>Tests</option></select><button id="refresh">Refresh</button></div><p id="info" role="status"></p></div><article id="list" hidden></article></div></main>
 <dialog id="confirm"><h2 id="title"></h2><p id="msg"></p><div class="row"><button id="close">Back</button><button id="ok" class="primary">Confirm</button></div></dialog>
 <script src="config.js"></script>
 <script type="module" src="./communications.mjs"></script></html>
