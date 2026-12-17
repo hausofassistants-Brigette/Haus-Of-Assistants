@@ -1,24 +1,4 @@
-export const initial = {
-  subject:'A little update for 2027 🤎',
-  body:`Hi [Name],
-
-As we head into 2027, I wanted to share a little update with you regarding our pricing at Haus of Assistants.
-
-From 1 January 2027, we’ll be introducing a revised pricing structure across all of our packages.
-
-As an existing client, I want to reassure you that your current package, pricing and agreement will remain exactly as they are. You'll continue to receive the same support at your existing rate for as long as you remain on your current package.
-
-Should you decide to change your package in the future, the updated pricing will apply at that time.
-
-There’s absolutely nothing you need to do. I simply wanted to keep you in the loop and ensure there are no surprises if you come across our updated pricing online.
-
-I’m incredibly grateful for your continued support and for trusting me to be a part of your business. I’ve loved working alongside you and look forward to continuing to support you throughout 2027.
-
-Wishing you and your family a beautiful Christmas and a happy New Year!
-
-Brigette
-Haus of Assistants 🤎`
-}
+export const initial={subject:'Sample client update',body:'Hi [Name],\n\nThis is a sample message for review.'}
 export const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 export const personalise=(s,name)=>s.replaceAll('[Name]',()=>name?.trim().split(/\s+/)[0]||'there')
 export function letter(message,logo='https://haus-of-assistants.vercel.app/haus-of-assistants-logo.png'){

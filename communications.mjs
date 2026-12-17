@@ -1,7 +1,7 @@
 import {initial,esc,letter,personalise} from './letter.mjs'
 const offline=false
 const $=id=>document.getElementById(id)
-let demo=true, auth, key, people=[], docs=[], current, dirty=false, busy=false, logo='./haus-of-assistants-logo.png'
+let delivery=false, demo=true, auth, key, people=[], docs=[], current, dirty=false, busy=false, logo='./haus-of-assistants-logo.png'
 const uid=()=>crypto.randomUUID()
 const say=t=>{$('status').textContent=t;$('feedback').textContent=t}
 async function api(action,data={}){
@@ -29,7 +29,7 @@ function preview(){
  $('count').textContent=d.ids.length+' selected'
  $('all').checked=!!people.length&&d.ids.length===people.length
  $('all').indeterminate=!!d.ids.length&&d.ids.length<people.length
- $('review').textContent=d.when?'Review schedule':'Review email'
+ if(demo||delivery)$('review').textContent=d.when?'Review schedule':'Review email'
 }
 function openDraft(d){
  current=d;dirty=false
@@ -67,6 +67,12 @@ async function dispatch(d,test){
 async function review(test){
  const d=read()
  if(!d.subject||!d.body.trim())throw Error('Add a subject and message first.')
+ if(!demo&&!delivery){
+  await save()
+  const names=people.filter(p=>d.ids.includes(p.id)).map(p=>p.name+' <'+p.email+'>')
+  question('Draft review',d.subject+'\n\n'+(names.join('\n')||'No recipients selected')+'\n\nSending and scheduling are locked.','',null)
+  return
+ }
  if(!test&&!d.ids.length)throw Error('Select at least one recipient first.')
  const t=Date.parse(d.when+':00+10:00')
  if(!test&&d.when&&!(t>Date.now()+60000&&t<=Date.now()+30*86400000))throw Error('Choose a Brisbane time between 1 minute and 30 days from now.')
@@ -135,7 +141,7 @@ function renderHistory(){
 $('search').oninput=renderHistory
 $('type').onchange=renderHistory
 $('refresh').onclick=()=>run(async()=>{
- if(!demo)docs=(await api('load')).docs
+ if(!demo){const data=await api('load');docs=data.docs}
  await refreshHistory()
 })
 
@@ -175,7 +181,7 @@ async function start(){
   auth.auth.onAuthStateChange((_,s)=>{if(s?.user.id!==user.id)location.replace('/portal')})
   key='hoa-preview-v1-'+user.id
   if(!cfg.BETA){
-   const data=await api('load');people=data.people;docs=data.docs;demo=false;logo=undefined
+   const data=await api('load');people=data.people;docs=data.docs;delivery=data.delivery===true;demo=false;logo=undefined
   }
  }else{$('back').remove();key='hoa-offline-v1'}
  if(demo){
@@ -184,7 +190,14 @@ async function start(){
   $('banner').textContent='Private preview  •  Sample clients only. Drafts stay in this browser. Tests and schedules are simulations and cannot send email.'
  }else{
   $('banner').textContent='Admin only  •  Times are Brisbane time. Each client receives a separate email.'
-  $('test').textContent='Review test'
+  if(delivery)$('test').textContent='Review test'
+  else{
+   $('banner').textContent='Admin only  •  Drafts and previews only. Sending and scheduling are locked. Invoice emails are unchanged.'
+   $('when').hidden=true
+   document.querySelector('label[for=when]').hidden=true
+   $('test').hidden=true
+   $('review').textContent='Review draft'
+  }
  }
  $('sample').innerHTML=people.map(p=>'<option value="'+esc(p.id)+'">Preview as '+esc(p.name.split(' ')[0])+'</option>').join('')
  $('sample').onchange=preview
@@ -201,7 +214,8 @@ async function start(){
  $('review').onclick=()=>run(()=>review(false))
  $('test').onclick=()=>run(()=>review(true))
  window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+ window.addEventListener('pageshow',e=>{if(e.persisted&&!offline)location.reload()})
  $('app').hidden=false
- openDraft(docs.find(d=>d.state==='draft')||{...fresh(),...initial})
+ openDraft(docs.find(d=>d.state==='draft')||fresh())
 }
 start().catch(e=>say(e.message))

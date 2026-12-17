@@ -5,7 +5,7 @@ const fail=(status,message)=>{throw Object.assign(new Error(message),{status})}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store')
  const env=process.env
- if(req.method!=='POST'||env.VERCEL_ENV!=='production'||env.HOA_COMMUNICATIONS!=='enabled')
+ if(req.method!=='POST'||env.VERCEL_ENV!=='production'||env.HOA_COMMUNICATIONS==='disabled')
   return res.status(403).json({error:'Live communications are disabled.'})
  const key=env.SUPABASE_SERVICE_ROLE_KEY
  try{
@@ -27,7 +27,9 @@ export default async function handler(req,res){
    const rows=await db('profiles?role=eq.client&status=eq.Active&select=id,full_name,email&order=full_name')
    return rows.filter(p=>p.email).map(p=>({id:p.id,name:p.full_name||'there',email:p.email.trim().toLowerCase()}))
   }
-  if(action==='load')return res.json({people:await clients(),docs:(await db(mine+'&select=doc&order=updated.desc')).map(x=>x.doc)})
+  if(action==='load')return res.json({delivery:env.HOA_MAIL_DELIVERY==='enabled'&&!!env.RESEND_API_KEY,people:await clients(),docs:(await db(mine+'&select=doc&order=updated.desc')).map(x=>x.doc)})
+  if(!['load','save','test','send','cancel'].includes(action))fail(400,'Unknown action.')
+  if(action!=='save'&&(!env.RESEND_API_KEY||env.HOA_MAIL_DELIVERY!=='enabled'))fail(403,'Email delivery is locked.')
   const target=action==='cancel'?id:doc?.id
   if(typeof target!=='string'||!uuid.test(target))fail(400,'Invalid draft.')
   const path=mine+'&id=eq.'+target
@@ -43,7 +45,6 @@ export default async function handler(req,res){
    if(!resp.ok)throw Error('Provider declined request')
    return resp.json()
   }
-  if(action!=='save'&&(!env.RESEND_API_KEY||env.HOA_MAIL_DELIVERY!=='enabled'))fail(403,'Email delivery is locked.')
   if(action==='cancel'){
    const d=existing?.doc
    if(d?.state!=='scheduled')fail(409,'No active schedule.')
