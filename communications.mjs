@@ -1,6 +1,7 @@
 import {initial,esc,letter,personalise} from './letter.mjs'
 const offline=false
 const $=id=>document.getElementById(id)
+let adminEmail=''
 let delivery=false, demo=true, auth, key, people=[], docs=[], current, dirty=false, busy=false, logo='./haus-of-assistants-logo.png'
 const uid=()=>crypto.randomUUID()
 const say=t=>{$('status').textContent=t;$('feedback').textContent=t}
@@ -56,7 +57,7 @@ async function save(){
  commit(doc);current=doc;dirty=false;say('Draft saved')
 }
 async function dispatch(d,test){
- if(test){await api('test',{doc:d});say('Test submitted to your admin inbox only.');return}
+ if(test){const result=await api('test',{doc:{...d,ids:[],when:''}});if(result.doc)commit(result.doc);say('Test submitted to your admin inbox only.');return}
  if(!demo){
   const result=await api('send',{doc:d})
   commit(result.doc)
@@ -76,10 +77,10 @@ async function review(test){
  if(!test&&!d.ids.length)throw Error('Select at least one recipient first.')
  const t=Date.parse(d.when+':00+10:00')
  if(!test&&d.when&&!(t>Date.now()+60000&&t<=Date.now()+30*86400000))throw Error('Choose a Brisbane time between 1 minute and 30 days from now.')
- await save()
+ if(!test)await save()
  const names=people.filter(p=>d.ids.includes(p.id)).map(p=>p.name+' <'+p.email+'>').join('\n')
  const title=test?'Admin test':d.when?'Review schedule':'Review email'
- const details=test?'Your admin inbox only':(d.when?time(t):'Immediately')+'\nOne private email per recipient\n'+names
+ const details=test?'Only to your admin inbox'+(adminEmail?' ('+adminEmail+')':'')+'\nNo clients will receive this test. It sends immediately and leaves your draft in place.':(d.when?time(t):'Immediately')+'\nOne private email per recipient\n'+names
  question(title,d.subject+'\n\n'+details+(demo?'\n\nPreview only. No emails will be sent.':''),demo?(test?'Close preview':'Simulate only'):(test?'Send test to me':d.when?'Confirm schedule':'Confirm send'),demo&&test?null:()=>dispatch(d,test))
 }
 let invoices=[],historyNotice='',revision=0
@@ -179,6 +180,7 @@ async function start(){
   const {data:p}=await auth.from('profiles').select('role,status').eq('id',user.id).single()
   if(p?.role!=='admin'||p.status!=='Active')throw Error('Administrator access required.')
   auth.auth.onAuthStateChange((_,s)=>{if(s?.user.id!==user.id)location.replace('/portal')})
+  adminEmail=user.email||''
   key='hoa-preview-v1-'+user.id
   if(!cfg.BETA){
    const data=await api('load');people=data.people;docs=data.docs;delivery=data.delivery===true;demo=false;logo=undefined
