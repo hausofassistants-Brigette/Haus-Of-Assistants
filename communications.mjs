@@ -30,7 +30,7 @@ function preview(){
  $('count').textContent=d.ids.length+' selected'
  $('all').checked=!!people.length&&d.ids.length===people.length
  $('all').indeterminate=!!d.ids.length&&d.ids.length<people.length
- if(demo||delivery)$('review').textContent=d.when?'Review schedule':'Review email'
+ if(demo||delivery)$('review').textContent='Send now'
 }
 function openDraft(d){
  current=d;dirty=false
@@ -65,7 +65,7 @@ async function dispatch(d,test){
  openDraft(fresh());view(d.when?'scheduled':'history')
  say(demo?'Simulation saved. No email will leave this device.':'Review individual recipient statuses below.')
 }
-async function review(test){
+async function review(test,schedule=false){
  const d=read()
  if(!d.subject||!d.body.trim())throw Error('Add a subject and message first.')
  if(!demo&&!delivery){
@@ -75,13 +75,22 @@ async function review(test){
   return
  }
  if(!test&&!d.ids.length)throw Error('Select at least one recipient first.')
+ if(schedule&&!d.when){$('when').focus();throw Error('Choose a date and time to schedule your email.')}
+ const override=!test&&!schedule&&!!d.when
+ if(!test&&!schedule)d.when=''
  const t=Date.parse(d.when+':00+10:00')
  if(!test&&d.when&&!(t>Date.now()+60000&&t<=Date.now()+30*86400000))throw Error('Choose a Brisbane time between 1 minute and 30 days from now.')
- if(!test)await save()
+
  const names=people.filter(p=>d.ids.includes(p.id)).map(p=>p.name+' <'+p.email+'>').join('\n')
- const title=test?'Admin test':d.when?'Review schedule':'Review email'
- const details=test?'Only to your admin inbox'+(adminEmail?' ('+adminEmail+')':'')+'\nNo clients will receive this test. It sends immediately and leaves your draft in place.':(d.when?time(t):'Immediately')+'\nOne private email per recipient\n'+names
- question(title,d.subject+'\n\n'+details+(demo?'\n\nPreview only. No emails will be sent.':''),demo?(test?'Close preview':'Simulate only'):(test?'Send test to me':d.when?'Confirm schedule':'Confirm send'),demo&&test?null:()=>dispatch(d,test))
+ const title=test?'Admin test':d.when?'Review schedule':'Send now?'
+ const details=test?'Only to your admin inbox'+(adminEmail?' ('+adminEmail+')':'')+'\nNo clients will receive this test. It sends immediately and leaves your draft in place.':(d.when?time(t):override?'Send immediately instead of the date entered.':'Send immediately.')+'\nOne private email per recipient\n'+names
+ question(title,d.subject+'\n\n'+details+(demo?'\n\nPreview only. No emails will be sent.':''),demo?(test?'Close preview':'Simulate only'):(test?'Send test to me':d.when?'Confirm schedule':'Confirm send'),demo&&test?null:async()=>{
+  if(!test){
+   if(override){$('when').value='';dirty=true}
+   await save()
+  }
+  await dispatch(d,test)
+ })
 }
 let invoices=[],historyNotice='',revision=0
 async function refreshHistory(){
@@ -213,6 +222,14 @@ async function start(){
  $('save').onclick=()=>run(async()=>{dirty=true;await save()})
  $('new').onclick=()=>run(async()=>{await save();openDraft(fresh())})
  for(const id of ['compose','drafts','scheduled','history'])$(id).onclick=()=>run(async()=>{await save();view(id)})
+ if(demo||delivery){
+  const schedule=document.createElement('button')
+  schedule.id='schedule';schedule.type='button';schedule.textContent='Schedule'
+  schedule.onclick=()=>run(()=>review(false,true))
+  $('review').before(schedule)
+  $('actions').style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'
+  $('when').previousElementSibling.textContent='Schedule date and time (Brisbane) · Optional'
+ }
  $('review').onclick=()=>run(()=>review(false))
  $('test').onclick=()=>run(()=>review(true))
  window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
