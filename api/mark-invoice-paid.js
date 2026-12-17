@@ -1,3 +1,9 @@
+// Standalone serverless email renderer, matching letter.mjs.
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+function letter(message,logo='https://haus-of-assistants.vercel.app/haus-of-assistants-logo.png'){
+ return `<div style="max-width:560px;margin:auto;background:white;color:#392b25;padding:26px 9%;font:15px/1.65 Arial,sans-serif;overflow-wrap:anywhere"><div style="text-align:center;border-bottom:1px solid #e9dfd5;padding-bottom:17px"><img width="102" alt="Haus of Assistants" src="${logo}"></div><div style="padding:20px 0">${esc(message).replaceAll('\n','<br>')}</div><div style="border-top:1px solid #e9dfd5;text-align:center;padding-top:18px;font-size:10px;letter-spacing:3px">HAUS OF ASSISTANTS</div></div>`
+}
+
 const BASE="https://qitbfjlsebdkejsnzcap.supabase.co";
 const FROM="Haus of Assistants <notifications@hausofassistants.com.au>";
 const key=()=>process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -34,10 +40,10 @@ export default async function handler(req,res){
    if(prior?.length)return res.status(200).json({paid:true,alreadySent:true,emailSent:false});
    const rows=await db("invoice_email_deliveries",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({invoice_id:id,kind:"paid",status:"sending"})});
    reservation=rows?.[0];if(!reservation)throw Error("Unable to queue confirmation");
-   const name=String(person.full_name||"").trim().split(/\\s+/)[0]||"there";
+   const name=String(person.full_name||"").trim().split(/\s+/)[0]||"there";
    const amount=Number(inv.amount).toLocaleString("en-AU",{style:"currency",currency:"AUD"});
    const body=`Hi ${name},\n\nJust a quick email to confirm that payment of ${amount} for invoice ${inv.invoice_number} has been received.\n\nThank you so much for your payment and for trusting Haus of Assistants with your business support.\n\nIf you have any questions, please don't hesitate to reach out.\n\nKind regards,\nBrigette Slattery\nHaus of Assistants`;
-   const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+process.env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"hoa-paid-"+id},body:JSON.stringify({from:FROM,to:[person.email],reply_to:"hausofassistants@gmail.com",subject:"Payment Received | Haus of Assistants",text:body})});
+   const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+process.env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"hoa-paid-"+id},body:JSON.stringify({from:FROM,to:[person.email],reply_to:"hausofassistants@gmail.com",subject:"Payment Received | Haus of Assistants",text:body,html:letter(body)})});
    const result=await sent.json();if(!sent.ok)throw Error("Email provider rejected the request ("+sent.status+")");
    await db("invoice_email_deliveries?id=eq."+reservation.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"sent",provider_id:result.id,sent_at:new Date().toISOString()})});
    return res.status(200).json({paid:true,emailSent:true});
