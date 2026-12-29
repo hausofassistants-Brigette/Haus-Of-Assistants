@@ -62,3 +62,9 @@ dialog{border:1px solid var(--line);background:var(--paper);color:var(--ink);bor
 .bundle-card .card-media .bundle-sheet-1{left:69%;transform:translate(-50%,-50%) rotate(11deg)}
 .bundle-card .card-media .card-badge{z-index:4}
 .bundle-card .card-media:hover .card-sheet{transform:translate(-50%,-50%) rotate(0deg) scale(1.025)}
+
+/* Industry is the primary, scannable title for every specialised pack. */
+.industry-card .card-info h3{font-size:clamp(19px,1.8vw,25px);line-height:1.14;letter-spacing:-.3px;margin-bottom:6px}
+.industry-card .industry-pack-type{font-size:13px;color:#594a40;font-weight:600;line-height:1.35;margin:0 0 10px}
+.industry-detail-type{font-size:17px;font-weight:600;line-height:1.35;color:var(--clay);margin:-3px 0 15px}
+@media(max-width:740px){.industry-card .card-info h3{font-size:19px}.industry-card .industry-pack-type{font-size:12px}}
