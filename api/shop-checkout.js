@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const catalog = require('../shop-catalogue.json');
 const products = Object.fromEntries(catalog.map(p=>[p.sku,p]));
+const deliverySkus = skus => skus.flatMap(sku=>products[sku].includedSkus || [sku]);
 const secret = () => process.env.SHOP_STRIPE_SECRET_KEY || '';
 const enabled = () => process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'hoa-shop-beta' && /^sk_test_/.test(secret());
 const signature = (nonce) => crypto.createHmac('sha256',secret()).update(nonce).digest('hex');
@@ -41,8 +42,10 @@ module.exports=async(req,res)=>{
       else if(pi.status!=='succeeded')return res.status(400).json({error:'Test payment is not ready to capture.'});
       return res.status(200).json({confirmed:true,delivery:false});
     }
-    if(body.australia!==true||body.accepted!==true||!Array.isArray(body.skus)||!body.skus.length||body.skus.length>44||new Set(body.skus).size!==body.skus.length||body.skus.some(s=>typeof s!=='string'||!Object.hasOwn(products,s)))return res.status(400).json({error:'Invalid bag or purchase confirmation.'});
-    const nonce=crypto.randomBytes(32).toString('hex'),params={mode:'payment','payment_method_types[0]':'card',billing_address_collection:'required',success_url:returnOrigin+'/shop.html?session_id={CHECKOUT_SESSION_ID}',cancel_url:returnOrigin+'/shop.html?cancelled=1','payment_intent_data[capture_method]':'manual','metadata[purpose]':'hoa_shop_beta','metadata[nonce]':signature(nonce),'metadata[skus]':body.skus.join(','),'payment_intent_data[metadata][purpose]':'hoa_shop_beta'};
+    if(body.australia!==true||body.accepted!==true||!Array.isArray(body.skus)||!body.skus.length||body.skus.length>catalog.length||new Set(body.skus).size!==body.skus.length||body.skus.some(s=>typeof s!=='string'||!Object.hasOwn(products,s)))return res.status(400).json({error:'Invalid bag or purchase confirmation.'});
+    const delivery=deliverySkus(body.skus);
+    if(new Set(delivery).size!==delivery.length)return res.status(400).json({error:'Your bag contains overlapping digital products. Remove duplicate PDFs before checkout.'});
+    const nonce=crypto.randomBytes(32).toString('hex'),params={mode:'payment','payment_method_types[0]':'card',billing_address_collection:'required',success_url:returnOrigin+'/shop.html?session_id={CHECKOUT_SESSION_ID}',cancel_url:returnOrigin+'/shop.html?cancelled=1','payment_intent_data[capture_method]':'manual','metadata[purpose]':'hoa_shop_beta','metadata[nonce]':signature(nonce),'metadata[skus]':body.skus.join(','),'metadata[delivery_skus]':delivery.join(','),'payment_intent_data[metadata][purpose]':'hoa_shop_beta'};
     body.skus.forEach((sku,i)=>{const p=products[sku],k='line_items['+i+']';params[k+'[price_data][currency]']='aud';params[k+'[price_data][unit_amount]']=String(p.price);params[k+'[price_data][product_data][name]']=p.title+' — '+p.edition;params[k+'[quantity]']='1'});
     const s=await stripe('checkout/sessions',params);
     if(s.livemode!==false||!s.url?.startsWith('https://checkout.stripe.com/'))throw Error('Unexpected Stripe session.');
