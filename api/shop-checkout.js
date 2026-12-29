@@ -10,7 +10,7 @@ async function stripe(path, data, idem) {
   const options={headers};
   if(data){options.method='POST';headers['Content-Type']='application/x-www-form-urlencoded';options.body=new URLSearchParams(data);if(idem)headers['Idempotency-Key']=idem;}
   const r=await fetch('https://api.stripe.com/v1/'+path,options);
-  const j=await r.json();if(!r.ok)throw Error('Stripe sandbox request failed. Check the test dashboard.');return j;
+  const j=await r.json();if(!r.ok){const e=new Error('Stripe sandbox request failed.');const clean=v=>typeof v==='string'&&/^[a-zA-Z0-9_\[\].-]{1,100}$/.test(v)?v:undefined;e.diagnostic=[r.status,clean(j.error?.type),clean(j.error?.code),clean(j.error?.param)].filter(Boolean).join(' / ');throw e;}return j;
 }
 module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
@@ -51,5 +51,5 @@ module.exports=async(req,res)=>{
     if(s.livemode!==false||!s.url?.startsWith('https://checkout.stripe.com/'))throw Error('Unexpected Stripe session.');
     res.setHeader('Set-Cookie','hoa_shop_nonce='+nonce+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=3600');
     return res.status(200).json({url:s.url});
-  }catch(e){return res.status(502).json({error:'Sandbox checkout could not complete. No purchased files were released.'});}
+  }catch(e){const detail=e.diagnostic||'request failed before Stripe response';return res.status(502).json({error:'Sandbox checkout could not complete ('+detail+'). No purchased files were released.'});}
 };
