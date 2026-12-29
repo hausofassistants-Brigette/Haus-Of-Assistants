@@ -54,3 +54,11 @@ dialog{border:1px solid var(--line);background:var(--paper);color:var(--ink);bor
 .bundle-sample-group .gallery-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:stretch}
 .bundle-sample-group .gallery-thumb{width:100%;max-width:none;min-width:0;background:#faf7f2}
 @media(max-width:420px){.bundle-sample-grid{grid-template-columns:1fr}.bundle-sample-group .gallery-preview{grid-template-columns:repeat(2,minmax(0,110px))}}
+
+/* Individual covers stay singular. Bundle cards fan three actual front pages. */
+.bundle-card .card-media .card-sheet{left:50%;top:47%;width:43%;max-height:74%;transform:translate(-50%,-50%) rotate(-1deg);z-index:3}
+.bundle-card .card-media .bundle-sheet-back{width:41%;max-height:70%;top:50%;z-index:2}
+.bundle-card .card-media .bundle-sheet-0{left:31%;transform:translate(-50%,-50%) rotate(-11deg)}
+.bundle-card .card-media .bundle-sheet-1{left:69%;transform:translate(-50%,-50%) rotate(11deg)}
+.bundle-card .card-media .card-badge{z-index:4}
+.bundle-card .card-media:hover .card-sheet{transform:translate(-50%,-50%) rotate(0deg) scale(1.025)}
