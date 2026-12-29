@@ -42,7 +42,7 @@ module.exports=async(req,res)=>{
       else if(pi.status!=='succeeded')return res.status(400).json({error:'Test payment is not ready to capture.'});
       return res.status(200).json({confirmed:true,delivery:false});
     }
-    if(body.australia!==true||body.accepted!==true||!Array.isArray(body.skus)||!body.skus.length||body.skus.length>catalog.length||new Set(body.skus).size!==body.skus.length||body.skus.some(s=>typeof s!=='string'||!Object.hasOwn(products,s)))return res.status(400).json({error:'Invalid bag or purchase confirmation.'});
+    if(body.australia!==true||body.accepted!==true||!Array.isArray(body.skus)||!body.skus.length||body.skus.length>catalog.length||new Set(body.skus).size!==body.skus.length||body.skus.some(s=>typeof s!=='string'||(!Object.hasOwn(products,s)||products[s].price<=0)))return res.status(400).json({error:'Invalid bag or purchase confirmation.'});
     const delivery=deliverySkus(body.skus);
     if(new Set(delivery).size!==delivery.length)return res.status(400).json({error:'Your bag contains overlapping digital products. Remove duplicate PDFs before checkout.'});
     const nonce=crypto.randomBytes(32).toString('hex'),params={mode:'payment','payment_method_types[0]':'card',billing_address_collection:'required',success_url:returnOrigin+'/shop.html?session_id={CHECKOUT_SESSION_ID}',cancel_url:returnOrigin+'/shop.html?cancelled=1','payment_intent_data[capture_method]':'manual','metadata[purpose]':'hoa_shop_beta','metadata[nonce]':signature(nonce),'metadata[skus]':body.skus.join(','),'metadata[delivery_skus]':delivery.join(','),'payment_intent_data[metadata][purpose]':'hoa_shop_beta'};
