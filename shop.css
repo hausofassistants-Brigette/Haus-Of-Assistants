@@ -29,3 +29,16 @@ dialog{border:1px solid var(--line);background:var(--paper);color:var(--ink);bor
 .reset-filters{border:0;background:none;color:var(--clay);text-decoration:underline;text-underline-offset:3px;padding:8px 0;white-space:nowrap;font-size:12px}.reset-filters[hidden]{display:none}.empty-results{grid-column:1/-1;padding:32px 16px;background:var(--cream);text-align:center;color:var(--soft)}.empty-results p{margin:0 0 8px}.cart h2 small{font:14px Arial,sans-serif;color:var(--soft);vertical-align:middle;margin-left:5px}.cart-photo{position:relative;display:flex;justify-content:center;align-items:center;overflow:hidden}.cart-photo img{height:82%;width:auto;max-width:80%;object-fit:contain;box-shadow:0 2px 4px #342b2550;transform:rotate(-3deg)}.continue-btn{color:var(--ink);background:none;border:1px solid var(--line);border-radius:3px;width:100%;padding:10px;margin-top:14px;font-size:13px}.continue-btn:hover{background:var(--cream)}
 @media(max-width:740px){.toolbar select{max-width:calc(50% - 4px);min-width:0;flex:1 1 45%;font-size:12px}.toolbar .search{flex:1 1 100%}.toolbar #count{width:auto;margin-left:auto}.reset-filters{font-size:12px}.edition-tabs{gap:22px}.edition-tabs button{font-size:13px}}
 .bundle-card .card-media .card-sheet{left:44%;top:47%;width:48%}.bundle-card .card-media .bundle-sheet-back{position:absolute;z-index:1;left:61%;top:49%;width:46%;height:auto;max-height:73%;object-fit:contain;aspect-ratio:210/297;background:#fdfcf9;box-shadow:0 7px 17px #241b1560;transform:translate(-50%,-50%) rotate(12deg);border:1px solid #fff8}.bundle-card .card-media .card-sheet{z-index:2}.bundle-card .card-badge,.bundle-card .preview-link{z-index:3}.bundle-saving{font-size:11px;color:#565d49;font-weight:600;margin:2px 0 10px}.bundle-price-note{background:#e9eadd;color:#4e5942;padding:10px 12px;font-size:12px;border-radius:3px}.bundle-items{display:grid;gap:8px;padding:0 0 8px}.bundle-items>div{border-bottom:1px solid var(--line);padding:8px 0;font-size:13px}.bundle-items small{display:block;color:var(--soft);font-size:11px;margin-top:3px}.cart-notice{padding:10px 12px;background:#e9eadd;color:#4e5942;font-size:12px;border-radius:3px;margin:0 0 12px}.cart-notice[hidden]{display:none}
+
+/* Clearly compare the bundle price against the current sum of individual PDFs. */
+.bundle-saving{background:#e8ede1;border:1px solid #d6dfcd;border-radius:5px;padding:10px 12px;margin:9px 0 12px;color:#30432e;font-weight:400}
+.saving-amount{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.saving-amount strong{font-size:16px;line-height:1.25;font-weight:700}
+.saving-amount span{background:#d3dfc9;color:#2e472e;border-radius:3px;font-size:11px;font-weight:700;padding:2px 6px;white-space:nowrap}
+.price-comparison{font-size:11px;margin-top:5px;line-height:1.4}
+.price-comparison strong{font-weight:600}
+.detail .bundle-saving{padding:14px 16px;margin:12px 0 18px}
+.detail .saving-amount strong{font-size:22px}.detail .saving-amount span{font-size:13px}
+.detail .price-comparison{font-size:13px}
+.cart-saving{display:block;color:#405b3a;font-weight:600;margin-top:3px}
+@media(max-width:740px){.bundle-saving{padding:8px}.saving-amount strong{font-size:14px}.saving-amount span{font-size:10px}}
