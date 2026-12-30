@@ -15,6 +15,26 @@ const recoveryLifetime=7*24*60*60;
 const recoveryMac=payload=>crypto.createHmac('sha256',secret()).update('hoa-shop-recovery-v1:'+payload).digest('base64url');
 function issueRecovery(s){const expires=s.created+recoveryLifetime;if(!Number.isSafeInteger(expires)||expires<=Math.floor(Date.now()/1000))return null;const p=Buffer.from(JSON.stringify({session:s.id,exp:expires})).toString('base64url');return {token:p+'.'+recoveryMac(p),expires};}
 function readRecovery(token){try{if(typeof token!=='string'||token.length>1200||!/^[-_A-Za-z0-9]+\.[-_A-Za-z0-9]{43}$/.test(token))return null;const [p,mac]=token.split('.');if(!crypto.timingSafeEqual(Buffer.from(mac),Buffer.from(recoveryMac(p))))return null;const v=JSON.parse(Buffer.from(p,'base64url').toString('utf8'));if(typeof v.session!=='string'||!/^cs_test_[A-Za-z0-9_]+$/.test(v.session)||!Number.isSafeInteger(v.exp)||v.exp<=Math.floor(Date.now()/1000))return null;return v;}catch{return null}}
+// Only the private fictional marker can trigger a beta email; the recipient is
+// fixed on the server and never taken from a buyer's checkout input.
+async function betaDeliveryEmail(s,skus,recovery){
+ const marker=process.env.HOA_SHOP_TEST_EMAIL_MARKER,recipient=process.env.HOA_SHOP_TEST_EMAIL_TO,key=process.env.RESEND_API_KEY;
+ if(!enabled()||!marker||s.customer_details?.email?.toLowerCase()!==marker.toLowerCase())return 'preview';
+ if(!key||!recipient||!recovery)return 'unavailable';
+ const host=process.env.VERCEL_URL;if(!host||!host.endsWith('.vercel.app'))return 'unavailable';
+ const url='https://'+host+'/shop.html#recover='+encodeURIComponent(recovery.token);
+ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const amount=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(s.amount_total/100);
+ const date=new Date(recovery.expires*1000).toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric',timeZone:'Australia/Brisbane'});
+ const lines=skus.map(k=>products[k].title+' — '+products[k].edition);
+ const subject='[TEST] Your Haus of Assistants digital order is ready';
+ const plain='HAUS OF ASSISTANTS | DIGITAL STUDIO\n\nThis is a sandbox test; no real payment was taken.\n\nThank you for your order! Your digital files are ready.\n\n'+lines.join('\n')+'\nTest total: '+amount+' AUD\n\nOpen your private downloads: '+url+'\n\nLink expires '+date+' (Brisbane time). Keep it private. If you need assistance, reply to this email.\n\nHaus of Assistants';
+ const html='<html lang="en-AU"><body style="margin:0;background:#f5f0eb;color:#382d27;font-family:Arial,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" style="max-width:560px;background:white;border:1px solid #e4d9cf;border-radius:16px" cellspacing="0" cellpadding="0"><tr><td style="padding:32px"><p style="letter-spacing:2px;font-size:12px;color:#795b49;margin:0">HAUS OF ASSISTANTS · DIGITAL STUDIO</p><p style="background:#f5eee8;padding:12px;font-size:13px">SANDBOX TEST — no real payment was taken.</p><h1 style="font-family:Georgia,serif;font-weight:400;font-size:30px;line-height:1.2">Your digital order is ready.</h1><p style="line-height:1.6">Thank you for your order! Your digital files are ready to download.</p><ul style="line-height:1.7">'+lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p style="font-weight:bold">Test total: '+esc(amount)+' AUD</p><p style="margin:24px 0"><a href="'+esc(url)+'" style="display:inline-block;background:#62473a;color:#fff;padding:15px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Open private downloads</a></p><p style="font-size:13px;line-height:1.6">Your private link expires '+esc(date)+' (Brisbane time). Please do not share it. If you need assistance, reply to this email.</p><p style="font-size:14px">Haus of Assistants</p></td></tr></table></td></tr></table></body></html>';
+ try{
+  const result=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'hoa-shop-beta-order/'+s.id},body:JSON.stringify({from:'Haus of Assistants <orders@hausofassistants.com.au>',to:[recipient],reply_to:recipient,subject,text:plain,html,tags:[{name:'environment',value:'hoa-shop-beta'}]}),signal:AbortSignal.timeout(10000)});
+  return result.ok?'sent':'failed';
+ }catch{return 'failed'}
+}
 async function stripe(path, data, idem) {
   const headers={Authorization:'Bearer '+secret()};
   const options={headers};
@@ -67,7 +87,9 @@ module.exports=async(req,res)=>{
       else if(pi.status!=='succeeded')return res.status(400).json({error:'Test payment is not ready to capture.'});
       const inputEmail=(s.customer_details?.email||'').toLowerCase();const email=/^[^\s@]+@example\.(com|org|net)$/.test(inputEmail)?inputEmail:null;
       const log=await fetch(BASE+'/hoa_shop_test_orders',{method:'POST',headers:{...dbHeaders(),Prefer:'return=minimal'},body:JSON.stringify({session_id:s.id,email,sku_list:skus,delivery_skus:delivery,amount_cents:s.amount_total,currency:'aud',billing_country:'AU'})});if(!log.ok&&log.status!==409)throw Error('Order record unavailable');
-      return res.status(200).json({confirmed:true,delivery:delivery.map(k=>({sku:k,title:products[k].title,edition:products[k].edition})),recovery:issueRecovery(s)});
+      const recovery=issueRecovery(s);
+      const emailStatus=log.status===409?'already-recorded':await betaDeliveryEmail(s,skus,recovery);
+      return res.status(200).json({confirmed:true,delivery:delivery.map(k=>({sku:k,title:products[k].title,edition:products[k].edition})),recovery,emailStatus});
     }
     if(body.australia!==true||body.accepted!==true||!Array.isArray(body.skus)||!body.skus.length||body.skus.length>catalog.length||new Set(body.skus).size!==body.skus.length||body.skus.some(s=>typeof s!=='string'||(!Object.hasOwn(products,s)||products[s].price<=0)))return res.status(400).json({error:'Invalid bag or purchase confirmation.'});
     const delivery=deliverySkus(body.skus);
