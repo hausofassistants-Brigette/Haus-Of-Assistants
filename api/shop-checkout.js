@@ -21,7 +21,7 @@ async function betaDeliveryEmail(s,skus,recovery){
  const marker=process.env.HOA_SHOP_TEST_EMAIL_MARKER,recipient=process.env.HOA_SHOP_TEST_EMAIL_TO,key=process.env.RESEND_API_KEY;
  if(!enabled()||!marker||s.customer_details?.email?.toLowerCase()!==marker.toLowerCase())return 'preview';
  if(!key||!recipient||!recovery)return 'unavailable';
- const host=process.env.VERCEL_URL;if(!host||!host.endsWith('.vercel.app'))return 'unavailable';
+ let host;try{const u=new URL(s.success_url);if(u.protocol!=='https:'||!u.hostname.endsWith('.vercel.app')||u.pathname!=='/shop.html'||u.port||u.username||u.password)return 'unavailable';host=u.hostname}catch{return 'unavailable'}
  const url='https://'+host+'/shop.html#recover='+encodeURIComponent(recovery.token);
  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const amount=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(s.amount_total/100);
@@ -42,6 +42,22 @@ async function stripe(path, data, idem) {
   const r=await fetch('https://api.stripe.com/v1/'+path,options);
   const j=await r.json();if(!r.ok){const e=new Error('Stripe sandbox request failed.');const clean=v=>typeof v==='string'&&/^[a-zA-Z0-9_\[\].-]{1,100}$/.test(v)?v:undefined;e.diagnostic=[r.status,clean(j.error?.type),clean(j.error?.code),clean(j.error?.param)].filter(Boolean).join(' / ');throw e;}return j;
 }
+// Stripe webhook processing is disabled unless a dedicated sandbox signing
+// secret is configured on this preview branch. Never accept client assertions.
+async function verifiedWebhook(req){
+ const wh=process.env.HOA_SHOP_STRIPE_WEBHOOK_SECRET||'';
+ if(!/^whsec_/.test(wh))return {status:503};
+ const header=req.headers['stripe-signature'];if(typeof header!=='string'||header.length>4096)return {status:400};
+ const fields=header.split(',').map(x=>x.trim().split('=')),ts=fields.find(x=>x[0]==='t')?.[1],sigs=fields.filter(x=>x[0]==='v1').map(x=>x[1]);
+ if(!/^\d{1,12}$/.test(ts||'')||Math.abs(Math.floor(Date.now()/1000)-Number(ts))>300||!sigs.length)return {status:400};
+ let raw;try{const parts=[];let size=0;for await(const chunk of req){const b=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);size+=b.length;if(size>1024*1024)return {status:413};parts.push(b)}raw=Buffer.concat(parts)}catch{return {status:400}}
+ const mac=crypto.createHmac('sha256',wh).update(ts+'.').update(raw).digest();
+ if(!sigs.some(x=>typeof x==='string'&&/^[a-f0-9]{64}$/i.test(x)&&crypto.timingSafeEqual(Buffer.from(x,'hex'),mac)))return {status:400};
+ let e;try{e=JSON.parse(raw.toString('utf8'))}catch{return {status:400}}
+ if(e.livemode!==false||e.type!=='checkout.session.completed'||e.data?.object?.metadata?.purpose!=='hoa_shop_beta')return {ignore:true};
+ const session=e.data.object.id;if(typeof session!=='string'||!/^cs_test_[A-Za-z0-9_]+$/.test(session))return {status:400};
+ return {session};
+}
 module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   if(req.method==='GET')return res.status(200).json({sandbox:enabled()});
@@ -55,7 +71,14 @@ module.exports=async(req,res)=>{
     if(req.headers.origin && req.headers.origin!==origin && req.headers.origin!=='https://'+req.headers.host)return res.status(403).json({error:'Invalid origin'});
     if(!req.headers.host?.endsWith('.vercel.app'))return res.status(403).json({error:'Invalid preview host'});
     const returnOrigin='https://'+req.headers.host;
-    const body=typeof req.body==='string'?JSON.parse(req.body):req.body||{};
+    const webhook=Boolean(req.headers['stripe-signature'])||req.query?.webhook==='1';
+    let body;
+    if(webhook){
+      const event=await verifiedWebhook(req);
+      if(event.status)return res.status(event.status).json({error:'Sandbox webhook not verified or configured'});
+      if(event.ignore)return res.status(200).json({received:true,ignored:true});
+      body={session:event.session};
+    } else body=typeof req.body==='string'?JSON.parse(req.body):req.body||{};
     if(body.session||body.recovery){
       const recovering=Boolean(body.recovery);
       if(recovering&&body.session)return res.status(400).json({error:'Choose one recovery method.'});
@@ -65,7 +88,7 @@ module.exports=async(req,res)=>{
       if(typeof session!=='string'||!/^cs_test_[A-Za-z0-9_]+$/.test(session))return res.status(400).json({error:'Invalid test session'});
       const s=await stripe('checkout/sessions/'+encodeURIComponent(session)+'?expand%5B%5D=payment_intent.latest_charge');
       const nonce=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('hoa_shop_nonce='))?.slice(15);
-      if((recovering?recovered.exp!==s.created+recoveryLifetime:(!nonce||!s.metadata?.nonce||signature(nonce)!==s.metadata.nonce))||s.livemode!==false||s.status!=='complete'||s.metadata?.purpose!=='hoa_shop_beta')return res.status(403).json({error:'Session could not be verified in this browser.'});
+      if((recovering?recovered.exp!==s.created+recoveryLifetime:(!webhook&&(!nonce||!s.metadata?.nonce||signature(nonce)!==s.metadata.nonce)))||s.livemode!==false||s.status!=='complete'||s.metadata?.purpose!=='hoa_shop_beta')return res.status(403).json({error:'Session could not be verified in this browser.'});
       const pi=s.payment_intent; if(!pi||pi.livemode!==false||pi.currency!=='aud'||pi.amount!==s.amount_total)return res.status(400).json({error:'Payment could not be verified.'});
       const country=s.customer_details?.address?.country;
       const chargeCountry=pi.latest_charge?.billing_details?.address?.country;
@@ -73,7 +96,7 @@ module.exports=async(req,res)=>{
       if(pi.latest_charge?.refunded||pi.latest_charge?.amount_refunded>0||pi.latest_charge?.disputed)return res.status(403).json({error:'This order is not available for automatic download. Contact HOA for assistance.'});
       if(country!=='AU'||chargeCountry!=='AU'){
         if(pi.status==='requires_capture')await stripe('payment_intents/'+pi.id+'/cancel',{},'hoa-cancel-'+pi.id);
-        return res.status(400).json({error:'Australian billing address required. Test authorisation was not captured.'});
+        return webhook?res.status(200).json({received:true,rejected:'non-AU'}):res.status(400).json({error:'Australian billing address required. Test authorisation was not captured.'});
       }
       const skus=(s.metadata.skus||'').split(',');if(!skus.length||skus.some(x=>!Object.hasOwn(products,x)||products[x].price<=0)||new Set(skus).size!==skus.length||skus.reduce((a,x)=>a+products[x].price,0)!==s.amount_total)return res.status(400).json({error:'Invalid order contents.'});
       const delivery=deliverySkus(skus);if(delivery.some(k=>!Object.hasOwn(manifest,k))||new Set(delivery).size!==delivery.length||delivery.join(',')!==s.metadata.delivery_skus)return res.status(400).json({error:'Invalid delivery contents.'});
@@ -88,7 +111,10 @@ module.exports=async(req,res)=>{
       const inputEmail=(s.customer_details?.email||'').toLowerCase();const email=/^[^\s@]+@example\.(com|org|net)$/.test(inputEmail)?inputEmail:null;
       const log=await fetch(BASE+'/hoa_shop_test_orders',{method:'POST',headers:{...dbHeaders(),Prefer:'return=minimal'},body:JSON.stringify({session_id:s.id,email,sku_list:skus,delivery_skus:delivery,amount_cents:s.amount_total,currency:'aud',billing_country:'AU'})});if(!log.ok&&log.status!==409)throw Error('Order record unavailable');
       const recovery=issueRecovery(s);
-      const emailStatus=log.status===409?'already-recorded':await betaDeliveryEmail(s,skus,recovery);
+      // Keep provider idempotency inside its 24-hour retention window.
+      const withinRetryWindow=Date.now()/1000-s.created<23*60*60;
+      const emailStatus=log.status===409&&!withinRetryWindow?'already-recorded':await betaDeliveryEmail(s,skus,recovery);
+      if(webhook)return (emailStatus==='failed'||emailStatus==='unavailable')?res.status(502).json({error:'Owner test email not accepted; retry later'}):res.status(200).json({received:true,confirmed:true});
       return res.status(200).json({confirmed:true,delivery:delivery.map(k=>({sku:k,title:products[k].title,edition:products[k].edition})),recovery,emailStatus});
     }
     if(body.australia!==true||body.accepted!==true||!Array.isArray(body.skus)||!body.skus.length||body.skus.length>catalog.length||new Set(body.skus).size!==body.skus.length||body.skus.some(s=>typeof s!=='string'||(!Object.hasOwn(products,s)||products[s].price<=0)))return res.status(400).json({error:'Invalid bag or purchase confirmation.'});
