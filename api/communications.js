@@ -29,8 +29,8 @@ export default async function handler(req,res){
   const table='hoa_communications',mine=table+'?owner_id=eq.'+user.id
   const {action,doc,id}=req.body||{}
   async function clients(){
-   const rows=await db('profiles?role=eq.client&status=eq.Active&select=id,full_name,email&order=full_name')
-   return rows.filter(p=>p.email).map(p=>({id:p.id,name:p.full_name||'there',email:p.email.trim().toLowerCase()}))
+   const rows=await db('profiles?role=eq.client&status=eq.Active&select=id,full_name,email,billing_email&order=full_name')
+   return rows.map(p=>({id:p.id,name:p.full_name||'there',email:(p.billing_email?.trim()||p.email?.trim()||'').toLowerCase()})).filter(p=>p.email)
   }
   if(action==='load')return res.json({delivery:env.HOA_MAIL_DELIVERY==='enabled'&&!!env.RESEND_API_KEY,people:await clients(),docs:(await db(mine+'&select=doc&order=updated.desc')).map(x=>x.doc)})
   if(!['load','save','test','send','cancel'].includes(action))fail(400,'Unknown action.')

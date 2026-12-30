@@ -34,16 +34,16 @@ export default async function handler(req,res){
   const inv=updated[0];
   let reservation;
   try{
-   const p=await db("profiles?id=eq."+encodeURIComponent(inv.client_id)+"&select=email,full_name");
-   const person=p?.[0];if(!person?.email)throw Error("Client email is missing");
+   const p=await db("profiles?id=eq."+encodeURIComponent(inv.client_id)+"&select=email,billing_email,full_name");
+   const person=p?.[0];const recipient=person?.billing_email?.trim()||person?.email?.trim();if(!recipient)throw Error("Client email is missing");
    const prior=await db("invoice_email_deliveries?invoice_id=eq."+encodeURIComponent(id)+"&kind=eq.paid&select=id");
    if(prior?.length)return res.status(200).json({paid:true,alreadySent:true,emailSent:false});
-   const rows=await db("invoice_email_deliveries",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({invoice_id:id,kind:"paid",status:"sending"})});
+   const rows=await db("invoice_email_deliveries",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({invoice_id:id,kind:"paid",status:"sending",recipient_email:recipient})});
    reservation=rows?.[0];if(!reservation)throw Error("Unable to queue confirmation");
    const name=String(person.full_name||"").trim().split(/\s+/)[0]||"there";
    const amount=Number(inv.amount).toLocaleString("en-AU",{style:"currency",currency:"AUD"});
    const body=`Hi ${name},\n\nJust a quick email to confirm that payment of ${amount} for invoice ${inv.invoice_number} has been received.\n\nThank you so much for your payment and for trusting Haus of Assistants with your business support.\n\nIf you have any questions, please don't hesitate to reach out.\n\nKind regards,\nBrigette Slattery\nHaus of Assistants`;
-   const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+process.env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"hoa-paid-"+id},body:JSON.stringify({from:FROM,to:[person.email],reply_to:"hausofassistants@gmail.com",subject:"Payment Received | Haus of Assistants",text:body,html:letter(body)})});
+   const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+process.env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"hoa-paid-"+id},body:JSON.stringify({from:FROM,to:[recipient],reply_to:"hausofassistants@gmail.com",subject:"Payment Received | Haus of Assistants",text:body,html:letter(body)})});
    const result=await sent.json();if(!sent.ok)throw Error("Email provider rejected the request ("+sent.status+")");
    await db("invoice_email_deliveries?id=eq."+reservation.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"sent",provider_id:result.id,sent_at:new Date().toISOString()})});
    return res.status(200).json({paid:true,emailSent:true});

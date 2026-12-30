@@ -28,8 +28,8 @@ export default async function handler(req,res){
   if(req.body?.kind!=="resend")return res.status(400).json({error:"Only manual invoice resends are supported here"});
   if(inv.status==="Paid")return res.status(400).json({error:"Paid invoices cannot be resent"});
   const kind="resend";
-  const profiles=await db("profiles?id=eq."+encodeURIComponent(inv.client_id)+"&select=email,full_name");
-  const person=profiles?.[0];if(!person?.email)return res.status(400).json({error:"Client email is missing"});
+  const profiles=await db("profiles?id=eq."+encodeURIComponent(inv.client_id)+"&select=email,billing_email,full_name");
+  const person=profiles?.[0];const recipient=person?.billing_email?.trim()||person?.email?.trim();if(!recipient)return res.status(400).json({error:"Client email is missing"});
   const name=String(person.full_name||"").trim().split(/\s+/)[0]||"there";
   const amount=Number(inv.amount).toLocaleString("en-AU",{style:"currency",currency:"AUD"});
   const paid=Number(inv.amount_paid||0).toLocaleString("en-AU",{style:"currency",currency:"AUD"});
@@ -45,10 +45,10 @@ export default async function handler(req,res){
    const bytes=Buffer.from(await storage.arrayBuffer());if(bytes.length>10*1024*1024)return res.status(400).json({error:"Invoice PDF is too large"});
    attachment=[{filename:"Invoice-"+inv.invoice_number.replace(/[^a-zA-Z0-9_-]/g,"-")+".pdf",content:bytes.toString("base64")}];
   }
-  const log=await db("invoice_manual_email_log",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({invoice_id:id,kind,status:"sending"})});
+  const log=await db("invoice_manual_email_log",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({invoice_id:id,kind,status:"sending",recipient_email:recipient})});
   const entry=log?.[0];if(!entry)throw Error("Could not create email log");
   try{
-   const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+process.env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"hoa-manual-"+entry.id},body:JSON.stringify({from:"Haus of Assistants <notifications@hausofassistants.com.au>",to:[person.email],reply_to:"hausofassistants@gmail.com",subject,text:body,html:letter(body),...(attachment.length?{attachments:attachment}:{})})});
+   const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+process.env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"hoa-manual-"+entry.id},body:JSON.stringify({from:"Haus of Assistants <notifications@hausofassistants.com.au>",to:[recipient],reply_to:"hausofassistants@gmail.com",subject,text:body,html:letter(body),...(attachment.length?{attachments:attachment}:{})})});
    const result=await sent.json();if(!sent.ok)throw Error("Email provider rejected the request ("+sent.status+")");
    await db("invoice_manual_email_log?id=eq."+entry.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"sent",provider_id:result.id,sent_at:new Date().toISOString()})});
    return res.status(200).json({sent:true,kind,invoice:inv.invoice_number});

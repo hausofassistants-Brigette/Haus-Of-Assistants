@@ -15,8 +15,8 @@ export default async function handler(req,res){
   const h={apikey:key,Authorization:"Bearer "+key};
   const read=async(path)=>{const r=await fetch(BASE+"/rest/v1/"+path,{headers:h});if(!r.ok)throw Error("Unable to read email history ("+r.status+")");return r.json()};
   const [deliveries,manual,invoices,profiles]=await Promise.all([
-   read("invoice_email_deliveries?select=invoice_id,kind,status,provider_id,sent_at,created_at,error&order=created_at.desc&limit=100"),
-   read("invoice_manual_email_log?select=invoice_id,kind,status,provider_id,sent_at,created_at,error&order=created_at.desc&limit=100"),
+   read("invoice_email_deliveries?select=invoice_id,kind,status,provider_id,sent_at,created_at,error,recipient_email&order=created_at.desc&limit=100"),
+   read("invoice_manual_email_log?select=invoice_id,kind,status,provider_id,sent_at,created_at,error,recipient_email&order=created_at.desc&limit=100"),
    read("invoices?select=id,client_id,invoice_number"),
    read("profiles?select=id,client_id,full_name,email")
   ]);
@@ -25,7 +25,7 @@ export default async function handler(req,res){
    const inv=byInvoice.get(d.invoice_id);
    const person=profiles.find(p=>p.client_id===inv?.client_id||p.id===inv?.client_id);
    const type=d.kind==="paid"?"Payment confirmation":d.kind==="overdue"?"Overdue reminder":"Invoice sent";
-   return {id:d.provider_id||d.invoice_id,to:person?.email||"—",subject:(inv?.invoice_number||"Invoice")+" · "+type+(d.manual?" (manual)":""),kind:d.kind,status:d.status,created_at:d.sent_at||d.created_at,client:person?.full_name||"—",invoice_number:inv?.invoice_number||"—",error:d.error||null};
+   return {id:d.provider_id||d.invoice_id,to:d.recipient_email||person?.email||"—",subject:(inv?.invoice_number||"Invoice")+" · "+type+(d.manual?" (manual)":""),kind:d.kind,status:d.status,created_at:d.sent_at||d.created_at,client:person?.full_name||"—",invoice_number:inv?.invoice_number||"—",error:d.error||null};
   });
   emails.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   return res.status(200).json({emails:emails.slice(0,100)});

@@ -137,7 +137,7 @@ export function setupInvoiceGenerator(context) {
     };
     const billing=()=>{
       const c=clients.find(client=>client.client_id===form.elements.client_id.value);
-      return c?{company:c.company_name,contact:c.full_name,address:c.billing_address,email:c.email,phone:c.phone}:{};
+      return c?{company:c.company_name,contact:c.full_name,address:c.billing_address,email:c.billing_email?.trim()||c.email,phone:c.phone}:{};
     };
     const showBilling=()=>{$("invoice-billing").textContent=Object.values(billing()).filter(Boolean).join(" · ");};
     form.elements.client_id.onchange=showBilling;

@@ -14,13 +14,13 @@ export async function deliver(invoiceId,kind) {
  const inv=rows?.[0];if(!inv)throw Error("Invoice not found");
  if(inv.status==="Paid"||inv.status==="Draft")throw Error("This invoice cannot be emailed");
  if(kind==="overdue" && (!inv.due_date||inv.due_date>=new Date().toLocaleDateString("en-CA",{timeZone:"Australia/Brisbane"})))throw Error("Invoice is not overdue");
- const p=await db("profiles?id=eq."+encodeURIComponent(inv.client_id)+"&select=email,full_name");
- const person=p?.[0];if(!person?.email)throw Error("Client email is missing");
+ const p=await db("profiles?id=eq."+encodeURIComponent(inv.client_id)+"&select=email,billing_email,full_name");
+ const person=p?.[0];const recipient=person?.billing_email?.trim()||person?.email?.trim();if(!recipient)throw Error("Client email is missing");
  if(!inv.pdf_path)throw Error("A stored invoice PDF is required to send this email");
  // The unique constraint prevents repeat emails, including repeat cron executions.
  const prior=await db("invoice_email_deliveries?invoice_id=eq."+encodeURIComponent(inv.id)+"&kind=eq."+kind+"&select=id,status");
  if(prior?.length)throw Error("This invoice email has already been queued or sent");
- const reserved=await db("invoice_email_deliveries",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({invoice_id:inv.id,kind,status:"sending"})});
+ const reserved=await db("invoice_email_deliveries",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({invoice_id:inv.id,kind,status:"sending",recipient_email:recipient})});
  const reservation=reserved?.[0];if(!reservation)throw Error("Could not reserve email");
  try {
   const storage=await fetch(BASE+"/storage/v1/object/client-files/"+inv.pdf_path.split("/").map(encodeURIComponent).join("/"),{headers:HEAD()});
@@ -33,7 +33,7 @@ export async function deliver(invoiceId,kind) {
   const overdue=kind==="overdue";
   const subject=overdue?"Friendly reminder: Invoice "+inv.invoice_number+" is overdue":"Your invoice "+inv.invoice_number+" | Haus of Assistants";
   const body=overdue?`Hi ${name},\n\nJust a friendly reminder that invoice ${inv.invoice_number} with an outstanding balance of ${balance} was due on ${due}.\n\nI've attached another copy for your convenience. If you've already made payment, please disregard this reminder.\n\nThanks so much!\nHaus of Assistants`:`Hi ${name},\n\nI hope you're well! Please find attached invoice ${inv.invoice_number} for ${amount}, due ${due}.\n\nIf you have any questions, please don't hesitate to contact me via message or email.\n\nThank you for trusting Haus of Assistants with your business support.\n\nHaus of Assistants\nBrigette Slattery`;
-  const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+process.env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"hoa-"+kind+"-"+inv.id},body:JSON.stringify({from:FROM,to:[person.email],reply_to:"hausofassistants@gmail.com",subject,text:body,html:letter(body),attachments:[{filename:"Invoice-"+inv.invoice_number.replace(/[^a-zA-Z0-9_-]/g,"-")+".pdf",content:bytes.toString("base64")} ]})});
+  const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+process.env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"hoa-"+kind+"-"+inv.id},body:JSON.stringify({from:FROM,to:[recipient],reply_to:"hausofassistants@gmail.com",subject,text:body,html:letter(body),attachments:[{filename:"Invoice-"+inv.invoice_number.replace(/[^a-zA-Z0-9_-]/g,"-")+".pdf",content:bytes.toString("base64")} ]})});
   const result=await sent.json();if(!sent.ok)throw Error("Email provider rejected the request ("+sent.status+")");
   await db("invoice_email_deliveries?id=eq."+reservation.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"sent",provider_id:result.id,sent_at:new Date().toISOString()})});
   return {sent:true,invoice:inv.invoice_number};
