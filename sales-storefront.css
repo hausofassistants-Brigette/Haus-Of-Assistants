@@ -28,3 +28,9 @@
 .packages .card.featured .popular{background:#e9ded1;color:#432b21}
 .contact{background:linear-gradient(130deg,#432b21,#624331)!important}
 .shop-feature .btn{background:#432b21;border-color:#432b21}
+
+/* Shop navigation — desktop and mobile only. */
+.nav .nav-shop-link{display:inline-flex;align-items:center;justify-content:center;background:#432b21;color:#fff;border:1px solid #432b21;border-radius:100px;padding:9px 18px;font-size:13px;font-weight:700;white-space:nowrap;line-height:1.4}
+.nav .nav-shop-link:hover{background:#674936;text-decoration:none}
+.nav-mobile-links{display:none}
+@media(max-width:900px){.nav-mobile-links{display:flex;align-items:center;gap:8px}.nav-mobile-links .btn{padding:9px 12px;white-space:nowrap;font-size:12px}.nav-mobile-links .nav-shop-link{padding:9px 14px;font-size:12px}}

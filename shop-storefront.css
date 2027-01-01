@@ -80,3 +80,9 @@ dialog{border-radius:12px;background:#fffdfa}
 }
 @media(max-width:340px){.grid{gap:24px 9px}.card h3,.industry-card .card-info h3{font-size:15px}.wordmark img{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card-media .card-sheet{transition:none}}
+
+/* Keep the return-to-home button visible on every screen size. */
+.header .nav-home-link{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ded2c6;border-radius:5px;background:#f3e9df;color:#49352b;padding:8px 14px;font-size:13px;font-weight:600;white-space:nowrap;line-height:1.35}
+.header .nav-home-link:hover{background:#e7d7c5}
+@media(max-width:740px){.header .navlinks{display:flex;gap:0}.header .navlinks .active{display:none}.header .nav-home-link{padding:7px 10px;font-size:12px}}
+@media(max-width:360px){.header .nav-home-link{padding:6px 8px}.header nav{gap:6px}.bag-btn{gap:5px}.wordmark{gap:5px}.wordmark img{display:none}}
