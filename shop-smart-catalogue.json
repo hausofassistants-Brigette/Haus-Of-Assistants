@@ -5,12 +5,18 @@
     "price": 1295,
     "category": "Household",
     "edition": "Excel",
-    "previewOnly": true,
     "intro": "Track income, bills, expenses and monthly budget figures in an editable Excel workbook. Automatic summaries and charts give you a clearer picture as you update your numbers.",
     "images": [
       "smart/HOA-Household-Budget-Planner.png"
     ],
-    "cardDescription": "See your household spending at a glance."
+    "cardDescription": "See your household spending at a glance.",
+    "smart": true,
+    "format": "xlsx",
+    "features": [
+      "Dashboard with automatic income, expense and budget summaries",
+      "Monthly budget worksheet",
+      "Three dashboard charts"
+    ]
   },
   {
     "sku": "X02",
@@ -18,12 +24,18 @@
     "price": 1195,
     "category": "Household",
     "edition": "Excel",
-    "previewOnly": true,
     "intro": "Record savings targets, balances and debt progress in an editable Excel workbook with automatic summaries, giving you a clearer view of where you stand.",
     "images": [
       "smart/HOA-Savings-and-Debt-Tracker.png"
     ],
-    "cardDescription": "Stay on top of savings and debt goals."
+    "cardDescription": "Stay on top of savings and debt goals.",
+    "smart": true,
+    "format": "xlsx",
+    "features": [
+      "Savings and debt goal worksheet",
+      "Automatic goal progress and remaining balances",
+      "Progress chart"
+    ]
   },
   {
     "sku": "X03",
@@ -31,12 +43,18 @@
     "price": 1795,
     "category": "Business",
     "edition": "Excel",
-    "previewOnly": true,
     "intro": "Log income and expense transactions in editable Excel, then review automatic monthly and category summaries and charts to keep business records organised.",
     "images": [
       "smart/HOA-Business-Income-Expense-Tracker.png"
     ],
-    "cardDescription": "Make business income and expenses easier to track."
+    "cardDescription": "Make business income and expenses easier to track.",
+    "smart": true,
+    "format": "xlsx",
+    "features": [
+      "Transaction log for income and expenses",
+      "Automatic monthly and category summaries",
+      "Three dashboard charts"
+    ]
   },
   {
     "sku": "X04",
@@ -44,12 +62,18 @@
     "price": 1495,
     "category": "Business",
     "edition": "Excel",
-    "previewOnly": true,
     "intro": "Record cash received and payments in an editable Excel dashboard, with automated monthly opening and closing balances to help keep your records organised.",
     "images": [
       "smart/HOA-Monthly-Cash-Flow-Dashboard.png"
     ],
-    "cardDescription": "See the movement of money across the year."
+    "cardDescription": "See the movement of money across the year.",
+    "smart": true,
+    "format": "xlsx",
+    "features": [
+      "Annual cash plan with monthly income and payments",
+      "Opening and closing cash balances",
+      "Two dashboard charts"
+    ]
   },
   {
     "sku": "X05",
@@ -57,12 +81,18 @@
     "price": 1795,
     "category": "Personal planning",
     "edition": "Excel",
-    "previewOnly": true,
     "intro": "Compare budgeted and actual expenses, record deposits and outstanding payments, and follow spending categories in an editable Excel dashboard with automatic charts.",
     "images": [
       "smart/HOA-Wedding-Budget-Planner.png"
     ],
-    "cardDescription": "Keep wedding costs and payments organised."
+    "cardDescription": "Keep wedding costs and payments organised.",
+    "smart": true,
+    "format": "xlsx",
+    "features": [
+      "Wedding budget worksheet and payment records",
+      "Budgeted vs actual spending and outstanding payments",
+      "Three dashboard charts"
+    ]
   },
   {
     "sku": "X06",
@@ -70,12 +100,18 @@
     "price": 895,
     "category": "Personal planning",
     "edition": "Excel",
-    "previewOnly": true,
     "intro": "Use an editable Excel workbook to record daily habits and see automatically calculated monthly completion progress. Keep your routines and goals together in one place.",
     "images": [
       "smart/HOA-Goal-and-Habit-Tracker.png"
     ],
-    "cardDescription": "Make progress visible, one habit at a time."
+    "cardDescription": "Make progress visible, one habit at a time.",
+    "smart": true,
+    "format": "xlsx",
+    "features": [
+      "Daily habit log",
+      "Monthly completion summaries",
+      "Progress chart"
+    ]
   },
   {
     "sku": "X07",
@@ -83,12 +119,18 @@
     "price": 1295,
     "category": "Food & meal planning",
     "edition": "Excel",
-    "previewOnly": true,
     "intro": "Build your weekly meal plan, enter ingredient prices, calculate meal and grocery costs, and use the automatic shopping list to organise your shop in one editable Excel workbook.",
     "images": [
       "smart/HOA-Weekly-Meal-Planner.png"
     ],
-    "cardDescription": "Plan meals around your grocery budget."
+    "cardDescription": "Plan meals around your grocery budget.",
+    "smart": true,
+    "format": "xlsx",
+    "features": [
+      "Weekly meal plan and ingredient price worksheet",
+      "Automatic grocery shopping list and spending totals",
+      "Two dashboard charts"
+    ]
   },
   {
     "sku": "X08",
@@ -96,7 +138,6 @@
     "price": 2495,
     "category": "Value bundles",
     "edition": "Excel + PDF",
-    "previewOnly": true,
     "includedSkus": [
       "X01",
       "X02",
@@ -108,7 +149,9 @@
       "smart/HOA-Savings-and-Debt-Tracker.png",
       "S02-page-01-preview.jpg"
     ],
-    "cardDescription": "Budget, save and organise your money records."
+    "cardDescription": "Budget, save and organise your money records.",
+    "smart": true,
+    "format": "mixed"
   },
   {
     "sku": "X09",
@@ -116,7 +159,6 @@
     "price": 1895,
     "category": "Value bundles",
     "edition": "Excel + PDF",
-    "previewOnly": true,
     "includedSkus": [
       "X07",
       "S07",
@@ -128,7 +170,9 @@
       "S07-page-01-preview.jpg",
       "C31-page-01-preview.jpg"
     ],
-    "cardDescription": "Plan your weekly meals and grocery spending."
+    "cardDescription": "Plan your weekly meals and grocery spending.",
+    "smart": true,
+    "format": "mixed"
   },
   {
     "sku": "X10",
@@ -136,7 +180,6 @@
     "price": 3495,
     "category": "Value bundles",
     "edition": "Excel + PDF",
-    "previewOnly": true,
     "includedSkus": [
       "X03",
       "X04",
@@ -148,7 +191,9 @@
       "smart/HOA-Monthly-Cash-Flow-Dashboard.png",
       "S16-page-01-preview.jpg"
     ],
-    "cardDescription": "Organise business finances and everyday admin."
+    "cardDescription": "Organise business finances and everyday admin.",
+    "smart": true,
+    "format": "mixed"
   },
   {
     "sku": "X11",
@@ -156,7 +201,6 @@
     "price": 4495,
     "category": "Value bundles",
     "edition": "Excel + PDF",
-    "previewOnly": true,
     "includedSkus": [
       "X03",
       "X04",
@@ -168,7 +212,9 @@
       "smart/HOA-Monthly-Cash-Flow-Dashboard.png",
       "S05-page-01-preview.jpg"
     ],
-    "cardDescription": "Finance dashboards and VA admin in one bundle."
+    "cardDescription": "Finance dashboards and VA admin in one bundle.",
+    "smart": true,
+    "format": "mixed"
   },
   {
     "sku": "X12",
@@ -176,7 +222,6 @@
     "price": 4995,
     "category": "Value bundles",
     "edition": "Excel + PDF",
-    "previewOnly": true,
     "includedSkus": [
       "X01",
       "X02",
@@ -192,6 +237,8 @@
       "smart/HOA-Goal-and-Habit-Tracker.png",
       "S01-page-01-preview.jpg"
     ],
-    "cardDescription": "Eight practical tools for home and everyday life."
+    "cardDescription": "Eight practical tools for home and everyday life.",
+    "smart": true,
+    "format": "mixed"
   }
 ]
