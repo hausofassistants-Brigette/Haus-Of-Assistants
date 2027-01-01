@@ -23,7 +23,7 @@ supabase db dump --db-url "$HOA_DATABASE_URL" --file "$destination/schema.sql"
 supabase db dump --db-url "$HOA_DATABASE_URL" --data-only --use-copy \
   -x storage.buckets_vectors -x storage.vector_indexes --file "$destination/data.sql"
 mkdir -- "$destination/uploads"
-for bucket in client-files avatars; do
+for bucket in client-files avatars finance-receipts; do
   aws --profile "$HOA_STORAGE_PROFILE" --endpoint-url "$endpoint" --region ap-southeast-1 \
     s3 sync "s3://$bucket/" "$destination/uploads/$bucket/" --only-show-errors
 done

@@ -10,7 +10,7 @@ export default async function handler(req,res){
   const auth=await fetch(BASE+"/auth/v1/user",{headers:{apikey:key,Authorization:"Bearer "+token}});
   if(!auth.ok)return res.status(401).json({error:"Please log in again"});
   const user=await auth.json();
-  const admin=await fetch(BASE+"/rest/v1/profiles?id=eq."+encodeURIComponent(user.id)+"&role=eq.admin&select=id",{headers:{apikey:key,Authorization:"Bearer "+key}});
+  const admin=await fetch(BASE+"/rest/v1/profiles?id=eq."+encodeURIComponent(user.id)+"&role=eq.admin&status=eq.Active&select=id",{headers:{apikey:key,Authorization:"Bearer "+key}});
   if(!admin.ok||(await admin.json()).length===0)return res.status(403).json({error:"Admin access required"});
   const h={apikey:key,Authorization:"Bearer "+key};
   const read=async(path)=>{const r=await fetch(BASE+"/rest/v1/"+path,{headers:h});if(!r.ok)throw Error("Unable to read email history ("+r.status+")");return r.json()};

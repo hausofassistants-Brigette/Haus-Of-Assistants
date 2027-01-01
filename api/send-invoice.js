@@ -49,7 +49,7 @@ export default async function handler(req,res){
   const auth=await fetch(BASE+"/auth/v1/user",{headers:{apikey:process.env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+token}});
   if(!auth.ok)return res.status(401).json({error:"Please log in again"});
   const user=await auth.json();
-  const admins=await db("profiles?id=eq."+encodeURIComponent(user.id)+"&role=eq.admin&select=id");
+  const admins=await db("profiles?id=eq."+encodeURIComponent(user.id)+"&role=eq.admin&status=eq.Active&select=id");
   if(!admins?.length)return res.status(403).json({error:"Admin access required"});
   const id=req.body?.invoiceId;
   if(!/^[a-f0-9-]{36}$/i.test(String(id||"")))return res.status(400).json({error:"Invalid invoice"});
