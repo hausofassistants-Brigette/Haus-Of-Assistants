@@ -18,3 +18,13 @@
 @media(max-width:900px){.shop-feature-art{height:175px}}
 @media(max-width:800px){.shop-feature{padding:36px 0}.shop-feature-heading{display:block}.shop-feature-heading .btn{margin-top:16px}.shop-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:21px 12px}.shop-feature-art{height:155px}.shop-feature-card h3{font-size:18px}}
 @media(max-width:620px){.shop-feature-art{height:135px}.shop-feature-card p{font-size:12px}}
+
+/* Colour-only brand refresh for the original public website; no layout rules. */
+:root{--ink:#432b21;--muted:#766354;--beige:#e9ded1;--line:#ded3c7}
+.hero h1 em{color:#674936}
+.ribbon{background:#432b21}
+.featured{background:linear-gradient(140deg,#432b21,#654633)!important;color:#fff!important}
+.packages .card.featured{border-color:#432b21}
+.packages .card.featured .popular{background:#e9ded1;color:#432b21}
+.contact{background:linear-gradient(130deg,#432b21,#624331)!important}
+.shop-feature .btn{background:#432b21;border-color:#432b21}
