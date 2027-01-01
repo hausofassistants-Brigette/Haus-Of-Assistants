@@ -349,7 +349,7 @@ ${value}</textarea></span></label>`;
      </div>
      ${list("Follow-up reminders",agenda.filter(row=>row.follow_up).sort((a,b)=>a.follow_up.localeCompare(b.follow_up)).map(row=>line(row.name+" · "+row.follow_up)))}
      ${list("Upcoming discovery calls",agenda.filter(row=>row.discovery_call&&new Date(row.discovery_call)>=new Date()).sort((a,b)=>a.discovery_call.localeCompare(b.discovery_call)).map(row=>line(row.name+" · "+formatCall(row.discovery_call))))}
-     ${list("Activity history",history.map(row=>line(row.action+" · "+formatCall(row.created_at))))}</div>`;
+     <details class="panel"><summary>Activity history</summary><div data-dashboard-list="Activity history">${history.map(row=>line(row.action+" · "+formatCall(row.created_at))).join("")||'<p class="muted">No activity recorded.</p>'}</div></details></div>`;
    $("overview-upgrades").querySelectorAll("[data-dashboard-list]").forEach(list=>fitDashboardList(list,list.dataset.dashboardList));
    $("overview-upgrades").querySelectorAll("[data-quick]").forEach(button=>button.onclick=()=>({
      task:()=>ctx.quick("task"),time:()=>ctx.quick("time"),lead:()=>editLead(),invoices:()=>ctx.go("invoices"),finance:()=>{location.href="finance-hub.html";}

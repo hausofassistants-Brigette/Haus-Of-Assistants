@@ -29,8 +29,7 @@
 <div class="finance-controls finance-date-range"><label>From<input id="f-from" type="date"></label><label>To<input id="f-to" type="date"></label></div></div>
 <div id="f-period-summary" class="finance-metric-grid"></div>
 <div id="f-net-summary" class="finance-metric-grid"></div>
-<h4 class="finance-subhead">Revenue by client</h4>
-<div id="f-client-breakdown"></div>
+<details class="finance-profit-detail"><summary>Client profitability</summary><p class="finance-muted">Compare recorded receipts with time logged. Optional hourly labour cost gives an estimated contribution before overhead.</p><label>Estimated labour cost per hour (AUD)<input id="f-profit-rate" type="number" min="0" step="0.01" placeholder="Optional"></label><div id="f-client-breakdown" class="finance-table-wrap"></div><p id="f-profit-note" class="finance-muted"></p></details>
 </article>
 <article class="finance-panel"><div class="finance-panel-head"><h3>Phone and internet business use</h3></div>
 <form id="f-usage-form" class="finance-controls">

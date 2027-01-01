@@ -929,3 +929,18 @@ body,#app-view,.main{background:#f7f3ed!important;color:#332117}
 #section-planner dialog .plan-bar{flex-wrap:wrap}#section-planner dialog .primary{width:auto}
 @media(max-width:940px){.plan-grid{grid-template-columns:minmax(0,1fr)}.plan-grid .panel{padding:14px}.plan-days{gap:1px}}
 @media(max-width:460px){.plan-fields{grid-template-columns:1fr}.plan-tabs button{padding:7px;font-size:12px}}
+
+/* Admin-only compact dashboard: keep the familiar navigation and client layout. */
+body[data-portal-role="admin"] .dashboard-grid{grid-template-columns:minmax(0,1fr)!important}
+body[data-portal-role="admin"] .founder-card,body[data-portal-role="admin"] .hero-art{display:none!important}
+body[data-portal-role="admin"] .hero-panel{grid-template-columns:minmax(0,1fr)!important;min-height:0!important;padding:22px!important}
+body[data-portal-role="admin"] .hero-copy{max-width:none!important}
+body[data-portal-role="admin"] .dashboard-panels{gap:14px}
+body[data-portal-role="admin"] #overview-upgrades .workspace-quick{margin-top:12px}
+body[data-portal-role="admin"] #overview-upgrades details.panel>summary{cursor:pointer;font-weight:600;color:#4c3426}
+.summary-preview{border:1px solid #e6d9cd;border-radius:12px;padding:16px;margin:12px 0;background:#fcfaf7}
+.summary-preview ul{margin:8px 0 18px;padding-left:22px;overflow-wrap:anywhere}
+#hoa-mfa-panel{margin-top:18px;max-width:600px}
+#hoa-mfa-panel img{display:block;margin:14px auto;max-width:100%}
+#hoa-mfa-login[hidden],#hoa-mfa-panel[hidden],#hoa-mfa-panel [hidden]{display:none!important}
+@media(max-width:600px){body[data-portal-role="admin"] .hero-panel{padding:16px!important}}

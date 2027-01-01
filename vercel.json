@@ -23,15 +23,13 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-MX40o4OnPdP7QABmT5dLpl7jkF6yx+ulmPtAVtbIKbo=' 'sha256-SgMoRzNw1vN5+vN4+cdhwFiRfyqIlRXFm2DQbP0lUuE=' 'sha256-3XtYVIkQIFGllQOVc23kmu6bpjqh1Shw5RvE/fr9UZI='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' https://qitbfjlsebdkejsnzcap.supabase.co wss://qitbfjlsebdkejsnzcap.supabase.co https://pwbrreezfrjiprdolxfv.supabase.co wss://pwbrreezfrjiprdolxfv.supabase.co https://cdn.jsdelivr.net; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-MX40o4OnPdP7QABmT5dLpl7jkF6yx+ulmPtAVtbIKbo=' 'sha256-SgMoRzNw1vN5+vN4+cdhwFiRfyqIlRXFm2DQbP0lUuE=' 'sha256-3XtYVIkQIFGllQOVc23kmu6bpjqh1Shw5RvE/fr9UZI='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' https://pwbrreezfrjiprdolxfv.supabase.co wss://pwbrreezfrjiprdolxfv.supabase.co https://cdn.jsdelivr.net; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
-    }
-  ],
-  "crons": [
-    {
-      "path": "/api/cron-overdue-invoices",
-      "schedule": "0 0 * * *"
     }
   ]
 }

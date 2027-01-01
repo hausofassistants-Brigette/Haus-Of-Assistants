@@ -68,3 +68,5 @@ body{font-size:13px}
 .finance-client-row strong{flex:none}
 .finance-usage-status:not(:empty){grid-column:1/-1}
 #f-recent .dashboard-list-overflow thead{position:sticky;top:0;z-index:1;background:var(--f-cream)}
+
+.finance-profit-detail{margin-top:20px;border-top:1px solid #e4d9ce;padding-top:16px}.finance-profit-detail summary{cursor:pointer;font-weight:700;color:#50392b}.finance-profit-detail label{display:block;max-width:245px;margin:12px 0}.finance-profit-detail .finance-table-wrap{overflow:auto}

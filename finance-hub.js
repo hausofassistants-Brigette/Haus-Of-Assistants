@@ -1,3 +1,4 @@
+import { profitability, brisbaneDay, weekStart } from "./admin-insights.mjs";
 import { fitDashboardList } from "./dashboard-scroll.js";
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const cfg=window.HOA_CONFIG||{},login=document.getElementById("finance-login"),app=document.getElementById("finance-app");
@@ -17,7 +18,7 @@ document.querySelectorAll("[data-delete-expense]").forEach(b=>b.onclick=async()=
 document.querySelectorAll("[data-edit-expense]").forEach(b=>b.onclick=async()=>{const x=expenses.find(v=>v.id===b.dataset.editExpense);const amount=prompt("Updated amount (AUD)",x.amount);if(amount===null)return;const n=Number(amount);if(!Number.isFinite(n)||n<0)return alert("Enter a valid amount.");const {error}=await sb.from("finance_expenses").update({amount:n}).eq("id",x.id);if(error)alert(error.message);else await reloadFinance()});
 document.querySelectorAll("[data-delete-transfer]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this transfer?"))return;const {error}=await sb.from("finance_tax_transfers").delete().eq("id",b.dataset.deleteTransfer);if(error)alert(error.message);else await reloadFinance()});
 }
-async function reloadFinance(){const [a,b]=await Promise.all([sb.from("finance_expenses").select("*").order("expense_date",{ascending:false}),sb.from("finance_tax_transfers").select("*").order("transfer_date",{ascending:false})]);if(a.error||b.error)throw(a.error||b.error);expenses=a.data||[];transfers=b.data||[];renderFinance()}
+async function reloadFinance(){const [a,b]=await Promise.all([readAll(()=>sb.from("finance_expenses").select("*").order("expense_date",{ascending:false}).order("id")),readAll(()=>sb.from("finance_tax_transfers").select("*").order("transfer_date",{ascending:false}).order("id"))]);if(a.error||b.error)throw(a.error||b.error);expenses=a.data||[];transfers=b.data||[];renderFinance()}
 function setupFinance(){const ef=$("f-expense-form"),tf=$("f-transfer-form");ef.elements.expense_date.value=new Date().toLocaleDateString("en-CA");tf.elements.transfer_date.value=new Date().toLocaleDateString("en-CA");
 ef.onsubmit=async e=>{e.preventDefault();const btn=ef.querySelector("[type=submit]");btn.disabled=true;const msg=$("f-expense-msg");msg.textContent="Saving…";let path=null;try{const f=new FormData(ef),file=f.get("receipt");const data={expense_date:f.get("expense_date"),supplier:String(f.get("supplier")).trim(),category:f.get("category"),amount:Number(f.get("amount")),business_use_pct:Number(f.get("business_use_pct")),description:String(f.get("description")||"").trim(),created_by:userId};if(!data.supplier||!Number.isFinite(data.amount)||data.amount<0||!Number.isFinite(data.business_use_pct)||data.business_use_pct<0||data.business_use_pct>100)throw Error("Check your expense details.");
 if(file?.size){if(file.size>10485760||!["application/pdf","image/png","image/jpeg","image/webp"].includes(file.type))throw Error("Receipt must be a PDF or supported image under 10MB.");path=userId+"/"+crypto.randomUUID()+"."+({ "application/pdf":"pdf","image/png":"png","image/jpeg":"jpg","image/webp":"webp"}[file.type]);const up=await sb.storage.from("finance-receipts").upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;data.receipt_path=path}
@@ -43,43 +44,26 @@ $("f-cash-categories").innerHTML=[...cashCategories.entries()].sort((a,b)=>b[1]-
 $("f-status").textContent=currentRows.length+" invoices · read-only";
 renderFinance();const monthly=Array.from({length:12},(_,m)=>{const month=(m+6)%12+1,y=year+(m>=6?1:0);return{label:new Date(y,month-1,1).toLocaleDateString("en-AU",{month:"short"}),value:currentRows.filter(i=>Number(i.issue_date?.slice(0,4))===y&&Number(i.issue_date?.slice(5,7))===month).reduce((s,i)=>s+Number(i.amount||0),0)}});
 const max=Math.max(1,...monthly.map(x=>x.value));$("f-chart").innerHTML=monthly.map(x=>'<div class="finance-bar-col" title="'+escape(x.label)+": "+fmt(x.value)+'"><div class="finance-bar" style="height:'+Math.max(3,Math.round(x.value/max*160))+'px"></div><small>'+x.label+'</small></div>').join("");}
-async function boot(){try{if(!cfg.SUPABASE_URL||!cfg.SUPABASE_PUBLISHABLE_KEY)throw Error("Portal configuration unavailable.");sb=createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);const {data:{user},error:authError}=await sb.auth.getUser();if(authError||!user)throw Error("Please log in through your HOA portal first, then return to this page.");const {data:profile,error:profileError}=await sb.from("profiles").select("role,status").eq("id",user.id).single();if(profileError||profile?.role!=="admin"||profile?.status!=="Active")throw Error("Administrator access is required.");const {data,error}=await sb.from("invoices").select("id,client_id,invoice_number,issue_date,status,amount,amount_paid,paid_at").neq("status","Draft").order("issue_date",{ascending:false});if(error)throw error;invoices=data||[];userId=user.id;await setupReporting();await reloadFinance();setupFinance();login.hidden=true;app.hidden=false;document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>openTab(b.dataset.tab));document.querySelectorAll("[data-open-tab]").forEach(b=>b.onclick=()=>openTab(b.dataset.openTab));$("f-year").onchange=()=>{$("f-from").value="";$("f-to").value="";view();};$("f-rate").oninput=view;$("f-export").onclick=exportCsv;$("f-export-reports").onclick=exportCsv;view();openTab("dashboard");}catch(e){login.textContent=e.message||"Unable to load finance preview.";}}
+async function boot(){try{if(!cfg.SUPABASE_URL||!cfg.SUPABASE_PUBLISHABLE_KEY)throw Error("Portal configuration unavailable.");sb=createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);const {data:{user},error:authError}=await sb.auth.getUser();if(authError||!user)throw Error("Please log in through your HOA portal first, then return to this page.");const {data:profile,error:profileError}=await sb.from("profiles").select("role,status").eq("id",user.id).single();if(profileError||profile?.role!=="admin"||profile?.status!=="Active")throw Error("Administrator access is required.");if(cfg.BETA){const {data:aal,error:aalError}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(aalError||aal.nextLevel==="aal2"&&aal.currentLevel!=="aal2")throw Error("Verify your authenticator in the portal first.");}const {data,error}=await readAll(()=>sb.from("invoices").select("id,client_id,invoice_number,issue_date,status,amount,amount_paid,paid_at").neq("status","Draft").order("issue_date",{ascending:false}).order("id"));if(error)throw error;invoices=data||[];userId=user.id;await setupReporting();await reloadFinance();setupFinance();login.hidden=true;app.hidden=false;document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>openTab(b.dataset.tab));document.querySelectorAll("[data-open-tab]").forEach(b=>b.onclick=()=>openTab(b.dataset.openTab));$("f-year").onchange=()=>{$("f-from").value="";$("f-to").value="";view();};$("f-rate").oninput=view;$("f-export").onclick=exportCsv;$("f-export-reports").onclick=exportCsv;view();openTab("dashboard");}catch(e){login.textContent=e.message||"Unable to load finance preview.";}}
 function reportingDates(){
  const year=Number($("f-year").value);
  return {start:$("f-from").value||year+"-07-01",end:$("f-to").value||(year+1)+"-06-30"};
 }
 function renderReporting(start,end){
- const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Australia/Brisbane"}).format(new Date());
- const date=new Date(today+"T12:00:00Z");
- date.setUTCDate(date.getUTCDate()-((date.getUTCDay()+6)%7));
- const week=date.toISOString().slice(0,10),month=today.slice(0,7)+"-01";
- const year=Number($("f-year").value);
- const paidDate=i=>i.paid_at?.slice(0,10)||i.issue_date;
- const revenue=(start,end,rows=invoices)=>rows.filter(i=>paidDate(i)>=start&&paidDate(i)<=end).reduce((sum,i)=>sum+invoicePaid(i),0);
- const paid=revenue(start,end),cost=expenseRows().reduce((sum,e)=>sum+Number(e.amount),0);
- const hours=financeLogs.filter(log=>log.work_date>=start&&log.work_date<=end).reduce((sum,l)=>sum+Number(l.minutes)/60,0);
- const metrics=(values)=>values.map(([label,value])=>`<div><span>${label}</span><strong>${value}</strong></div>`).join("");
- $("f-period-summary").innerHTML=metrics([
-   ["Received this week",fmt(revenue(week,today))],
-   ["Received this month",fmt(revenue(month,today))],
-   ["Selected financial year",fmt(revenue(year+"-07-01",(year+1)+"-06-30"))]
- ]);
- $("f-net-summary").innerHTML=metrics([
-   ["Revenue",fmt(paid)],["Expenses",fmt(cost)],["Profit",fmt(paid-cost)],
-   ["Effective hourly revenue",hours?fmt(paid/hours):"—"]
- ]);
+ const today=brisbaneDay(),year=Number($("f-year").value),rate=$("f-profit-rate").value;
+ const calculate=(a,b)=>profitability({clients:financeClients,logs:financeLogs,invoices,expenses,start:a,end:b,rate});
+ const model=calculate(start,end),metrics=values=>values.map(([label,value])=>'<div><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join("");
+ $("f-period-summary").innerHTML=metrics([["Recorded receipts this week",fmt(calculate(weekStart(today),today).revenue)],["Recorded receipts this month",fmt(calculate(today.slice(0,7)+"-01",today).revenue)],["Selected financial year",fmt(calculate(year+"-07-01",(year+1)+"-06-30").revenue)]]);
+ $("f-net-summary").innerHTML=metrics([["Dated receipts",fmt(model.revenue)],["Recorded expenses",fmt(model.cost)],["Recorded cash surplus",fmt(model.net)],["Receipts per logged hour",model.hourly===null?"—":fmt(model.hourly)]]);
  const breakdown=$("f-client-breakdown");
- breakdown.innerHTML=financeClients.map(client=>{
-   const label=escape(client.company_name||client.full_name);
-   const clientInvoices=invoices.filter(i=>i.client_id===client.client_id);
-   return `<div class="finance-client-row"><span>${label}</span><strong>${fmt(revenue(start,end,clientInvoices))}</strong></div>`;
- }).join("")||'<p class="finance-muted">No clients.</p>';
- fitDashboardList(breakdown,"Revenue by client");
+ breakdown.innerHTML='<table class="finance-table"><thead><tr><th>Client</th><th>Receipts</th><th>Hours</th><th>Receipts/hr</th>'+(model.hasRate?'<th>Est. contribution</th>':'')+'</tr></thead><tbody>'+ (model.rows.map(x=>'<tr><td>'+escape(x.label)+'</td><td>'+fmt(x.revenue)+'</td><td>'+x.hours.toFixed(1)+'</td><td>'+(x.hourly===null?'—':fmt(x.hourly))+'</td>'+(model.hasRate?'<td>'+fmt(x.contribution)+'</td>':'')+'</tr>').join("")||'<tr><td colspan="5">No recorded activity in this period.</td></tr>')+'</tbody></table>';
+ $("f-profit-note").textContent="Receipts are counted by recorded payment date; undated payments ("+fmt(model.undated)+") are excluded. Partial receipts use the invoice’s recorded paid amount/date, not a bank reconciliation. Cash surplus is before tax and excludes unrecorded costs. Estimated client contribution excludes overhead.";
 }
+async function readAll(makeQuery){const rows=[];for(let start=0;;start+=500){const r=await makeQuery().range(start,start+499);if(r.error)return r;rows.push(...(r.data||[]));if((r.data||[]).length<500)return {data:rows,error:null}}}
 async function setupReporting(){
  const [clients,logs,settings]=await Promise.all([
-   sb.from("profiles").select("client_id,company_name,full_name").eq("role","client"),
-   sb.from("time_logs").select("work_date,minutes"),
+   readAll(()=>sb.from("profiles").select("client_id,company_name,full_name").eq("role","client").order("id")),
+   readAll(()=>sb.from("time_logs").select("client_id,work_date,minutes").order("id")),
    sb.from("finance_usage").select("*").maybeSingle()
  ]);
  if(clients.error||logs.error||settings.error)throw clients.error||logs.error||settings.error;
@@ -92,6 +76,6 @@ async function setupReporting(){
    const {error}=await sb.from("finance_usage").upsert({id:true,phone_pct:Number(values.phone_pct),internet_pct:Number(values.internet_pct)});
    $("f-usage-status").textContent=error?.message||"Percentages saved.";
  };
- $("f-from").onchange=$("f-to").onchange=view;
+ $("f-from").onchange=$("f-to").onchange=view;$("f-profit-rate").oninput=()=>{const {start,end}=reportingDates();renderReporting(start,end)};
 }
 boot();

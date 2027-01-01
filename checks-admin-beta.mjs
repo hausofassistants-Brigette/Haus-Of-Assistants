@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {weeklySummary,profitability} from './admin-insights.mjs';
+const clients=[{client_id:'a',hours_per_week:3,company_name:'Example A'},{client_id:'b',hours_per_week:1}];
+const logs=[{client_id:'a',work_date:'2026-12-28',minutes:90},{client_id:'b',work_date:'2026-12-29',minutes:30},{client_id:'a',work_date:'2027-01-04',minutes:60}];
+const tasks=[{client_id:'a',title:'Completed boundary',status:'Completed',completed_at:'2026-12-27T14:00:00Z'},{client_id:'a',title:'Next week',status:'Pending',due_date:'2027-01-04'},{client_id:'b',title:'Other client',status:'Completed',completed_at:'2026-12-28T00:00:00Z'}];
+const w=weeklySummary(clients[0],logs,tasks,'2027-01-02');
+assert.deepEqual(w,{start:'2026-12-28',end:'2027-01-03',minutes:90,allocation:180,remaining:90,extra:0,completed:['Completed boundary'],due:['Next week']});
+const p=profitability({clients,logs,invoices:[{client_id:'a',status:'Paid',amount:150,paid_at:'2026-12-30'},{client_id:'b',status:'Part Paid',amount:100,amount_paid:30,paid_at:'2026-12-31'},{client_id:'b',status:'Paid',amount:70,issue_date:'2026-12-31'}],expenses:[{expense_date:'2026-12-30',amount:20}],start:'2026-12-28',end:'2027-01-03',rate:30});
+assert.equal(p.revenue,180);assert.equal(p.net,160);assert.equal(p.hours,2);assert.equal(p.hourly,90);assert.equal(p.undated,70);assert.equal(p.rows[0].contribution,105);
+console.log('PASS: Brisbane week boundaries, client separation, time, paid receipts, expenses, undated receipts and contribution.');
