@@ -1,0 +1,185 @@
+[
+  {
+    "sku": "X01",
+    "title": "Household Budget Planner",
+    "price": 1295,
+    "category": "Household",
+    "edition": "Excel",
+    "previewOnly": true,
+    "intro": "Track income, bills, expenses and your monthly budget in one dashboard.",
+    "images": [
+      "smart/HOA-Household-Budget-Planner.png"
+    ]
+  },
+  {
+    "sku": "X02",
+    "title": "Savings & Debt Tracker",
+    "price": 1195,
+    "category": "Household",
+    "edition": "Excel",
+    "previewOnly": true,
+    "intro": "Monitor savings goals, debt balances and progress as you go.",
+    "images": [
+      "smart/HOA-Savings-and-Debt-Tracker.png"
+    ]
+  },
+  {
+    "sku": "X03",
+    "title": "Business Income & Expense Tracker",
+    "price": 1795,
+    "category": "Business",
+    "edition": "Excel",
+    "previewOnly": true,
+    "intro": "Log transactions and see monthly income, expenses and category totals.",
+    "images": [
+      "smart/HOA-Business-Income-Expense-Tracker.png"
+    ]
+  },
+  {
+    "sku": "X04",
+    "title": "Monthly Cash Flow Dashboard",
+    "price": 1495,
+    "category": "Business",
+    "edition": "Excel",
+    "previewOnly": true,
+    "intro": "Plan cash received, payments and opening and closing balances for the year.",
+    "images": [
+      "smart/HOA-Monthly-Cash-Flow-Dashboard.png"
+    ]
+  },
+  {
+    "sku": "X05",
+    "title": "Wedding Budget Planner",
+    "price": 1795,
+    "category": "Personal planning",
+    "edition": "Excel",
+    "previewOnly": true,
+    "intro": "Compare budgeted and actual costs, deposits and outstanding payments.",
+    "images": [
+      "smart/HOA-Wedding-Budget-Planner.png"
+    ]
+  },
+  {
+    "sku": "X06",
+    "title": "Goal & Habit Tracker",
+    "price": 895,
+    "category": "Personal planning",
+    "edition": "Excel",
+    "previewOnly": true,
+    "intro": "Track daily habits and see your monthly completion progress.",
+    "images": [
+      "smart/HOA-Goal-and-Habit-Tracker.png"
+    ]
+  },
+  {
+    "sku": "X07",
+    "title": "Weekly Meal & Grocery Budget Planner",
+    "price": 1295,
+    "category": "Food & meal planning",
+    "edition": "Excel",
+    "previewOnly": true,
+    "intro": "Plan your week, calculate meal and shop costs, and track your grocery budget with an automatic shopping list.",
+    "images": [
+      "smart/HOA-Weekly-Meal-Planner.png"
+    ]
+  },
+  {
+    "sku": "X08",
+    "title": "Budget & Savings Bundle",
+    "price": 2495,
+    "category": "Value bundles",
+    "edition": "Excel + PDF",
+    "previewOnly": true,
+    "includedSkus": [
+      "X01",
+      "X02",
+      "S02"
+    ],
+    "intro": "Budget, track debt and savings, and keep a printable money planner.",
+    "images": [
+      "smart/HOA-Household-Budget-Planner.png",
+      "smart/HOA-Savings-and-Debt-Tracker.png",
+      "S02-page-01-preview.jpg"
+    ]
+  },
+  {
+    "sku": "X09",
+    "title": "Meal Planning & Grocery Bundle",
+    "price": 1895,
+    "category": "Value bundles",
+    "edition": "Excel + PDF",
+    "previewOnly": true,
+    "includedSkus": [
+      "X07",
+      "S07",
+      "C31"
+    ],
+    "intro": "Plan affordable meals, create a shopping list and choose from 55 dinner recipes.",
+    "images": [
+      "smart/HOA-Weekly-Meal-Planner.png",
+      "S07-page-01-preview.jpg",
+      "C31-page-01-preview.jpg"
+    ]
+  },
+  {
+    "sku": "X10",
+    "title": "Business Finance & Admin Bundle",
+    "price": 3495,
+    "category": "Value bundles",
+    "edition": "Excel + PDF",
+    "previewOnly": true,
+    "includedSkus": [
+      "X03",
+      "X04",
+      "S16"
+    ],
+    "intro": "Keep cash flow, transactions and everyday business administration organised.",
+    "images": [
+      "smart/HOA-Business-Income-Expense-Tracker.png",
+      "smart/HOA-Monthly-Cash-Flow-Dashboard.png",
+      "S16-page-01-preview.jpg"
+    ]
+  },
+  {
+    "sku": "X11",
+    "title": "Virtual Assistant Business Bundle",
+    "price": 4495,
+    "category": "Value bundles",
+    "edition": "Excel + PDF",
+    "previewOnly": true,
+    "includedSkus": [
+      "X03",
+      "X04",
+      "S25"
+    ],
+    "intro": "Combine your finance dashboards with the existing four-PDF VA Complete Bundle.",
+    "images": [
+      "smart/HOA-Business-Income-Expense-Tracker.png",
+      "smart/HOA-Monthly-Cash-Flow-Dashboard.png",
+      "S05-page-01-preview.jpg"
+    ]
+  },
+  {
+    "sku": "X12",
+    "title": "Complete Home & Life Bundle",
+    "price": 4995,
+    "category": "Value bundles",
+    "edition": "Excel + PDF",
+    "previewOnly": true,
+    "includedSkus": [
+      "X01",
+      "X02",
+      "X07",
+      "X06",
+      "S23"
+    ],
+    "intro": "Budget, plan meals, build habits and organise your household with four matching PDFs.",
+    "images": [
+      "smart/HOA-Household-Budget-Planner.png",
+      "smart/HOA-Savings-and-Debt-Tracker.png",
+      "smart/HOA-Weekly-Meal-Planner.png",
+      "smart/HOA-Goal-and-Habit-Tracker.png",
+      "S01-page-01-preview.jpg"
+    ]
+  }
+]

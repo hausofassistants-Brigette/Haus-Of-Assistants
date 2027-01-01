@@ -86,3 +86,14 @@ dialog{border-radius:12px;background:#fffdfa}
 .header .nav-home-link:hover{background:#e7d7c5}
 @media(max-width:740px){.header .navlinks{display:flex;gap:0}.header .navlinks .active{display:none}.header .nav-home-link{padding:7px 10px;font-size:12px}}
 @media(max-width:360px){.header .nav-home-link{padding:6px 8px}.header nav{gap:6px}.bag-btn{gap:5px}.wordmark{gap:5px}.wordmark img{display:none}}
+
+/* Excel products share the collection grid and card hierarchy. */
+.edition-tabs{flex-wrap:wrap;row-gap:0}
+.smart-product-card .card-media .smart-dashboard{position:absolute;top:50%;left:50%;width:88%;height:auto;max-height:73%;object-fit:contain;transform:translate(-50%,-50%) rotate(-2deg);background:#fff;box-shadow:0 6px 15px #4a33284d;border:1px solid #fff;border-radius:2px;transition:transform .2s}
+.smart-bundle-card .card-media .smart-dashboard{left:43%;width:72%;z-index:2}
+.smart-bundle-card .card-media .smart-pdf{position:absolute;right:6%;top:50%;width:34%;max-height:73%;object-fit:contain;transform:translateY(-50%) rotate(7deg);background:#fff;box-shadow:0 6px 15px #4a33284d;border:1px solid #fff;z-index:1}
+.smart-product-card .card-media:hover .smart-dashboard{transform:translate(-50%,-50%) rotate(0) scale(1.02)}
+.smart-gallery .gallery-main img{max-width:100%;width:auto;height:auto;object-fit:contain}
+.smart-gallery .gallery-thumb img{object-fit:contain}
+.smart-preview-state{color:#624a39;background:#f0e5d9;padding:10px 14px;border-radius:5px;font-size:13px;font-weight:600}
+@media(max-width:740px){.edition-tabs{column-gap:15px}.edition-tabs button{font-size:12px}}
