@@ -944,3 +944,23 @@ body[data-portal-role="admin"] #overview-upgrades details.panel>summary{cursor:p
 #hoa-mfa-panel img{display:block;margin:14px auto;max-width:100%}
 #hoa-mfa-login[hidden],#hoa-mfa-panel[hidden],#hoa-mfa-panel [hidden]{display:none!important}
 @media(max-width:600px){body[data-portal-role="admin"] .hero-panel{padding:16px!important}}
+
+/* Admin beta: responsive natural-height overview and direct workspace navigation. */
+body[data-portal-role="admin"] #section-overview .hero-panel{height:auto!important;min-height:0!important;max-height:none!important;padding:0!important;overflow:visible!important}
+body[data-portal-role="admin"] #section-overview .hero-copy{width:100%;max-width:none!important;padding:clamp(18px,2.7vw,34px)!important;min-width:0;align-items:stretch!important;gap:0}
+body[data-portal-role="admin"] #section-overview #welcome-title{font-size:clamp(28px,3.1vw,46px)!important}
+body[data-portal-role="admin"] #section-overview .hero-copy p{margin:0 auto 18px}
+body[data-portal-role="admin"] #section-overview .stats{width:100%;max-width:900px;margin:0 auto!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr))!important;gap:9px!important}
+body[data-portal-role="admin"] #section-overview .stat{min-height:66px;height:auto!important;grid-column:auto!important}
+body[data-portal-role="admin"] #section-overview .stat span{font-size:11px!important}
+body[data-portal-role="admin"] #nav button.admin-only{display:flex}
+body[data-portal-role="admin"] #app-view:not(.sidebar-collapsed) .brand img{height:78px!important;width:126px!important}
+body[data-portal-role="admin"] #app-view .sidebar .userbox{padding-block:8px}
+body[data-portal-role="admin"] #app-view #nav .nav-divider{margin-block:5px}
+body[data-portal-role="admin"] #app-view #nav button{min-height:34px!important;padding-block:5px!important}
+#section-account .account-layout{align-items:start}
+#section-account .account-security{display:grid;align-content:start;gap:18px;min-width:0}
+#section-account .form-panel{align-content:start;min-width:0}
+#section-account .form-panel input:not([type=file]){min-height:42px; height:auto}
+#section-account #hoa-mfa-panel{margin:0;max-width:none}
+@media(max-width:600px){body[data-portal-role="admin"] #section-overview .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}body[data-portal-role="admin"] #section-overview .stat:last-child:nth-child(odd){grid-column:1/-1!important}}

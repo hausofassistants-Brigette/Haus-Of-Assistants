@@ -70,3 +70,14 @@ body{font-size:13px}
 #f-recent .dashboard-list-overflow thead{position:sticky;top:0;z-index:1;background:var(--f-cream)}
 
 .finance-profit-detail{margin-top:20px;border-top:1px solid #e4d9ce;padding-top:16px}.finance-profit-detail summary{cursor:pointer;font-weight:700;color:#50392b}.finance-profit-detail label{display:block;max-width:245px;margin:12px 0}.finance-profit-detail .finance-table-wrap{overflow:auto}
+
+/* Same straightforward return navigation as Communications. */
+.finance-returnbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px clamp(20px,3vw,44px);background:#f7f5f1;border-bottom:1px solid #ddd3cc;color:#392b24}
+.finance-returnbar span{font:15px Georgia,serif;letter-spacing:3px}
+.finance-returnbar a{font:14px/1.5 Arial,sans-serif;color:#483125;text-decoration:underline}
+.finance-top{padding-block:20px;background:#f7f5f1}
+.finance-content{padding-top:20px}
+.finance-sidebar{overflow-y:auto}
+.finance-sidebar nav button.active{background:#392319!important;color:#fff8ee!important}
+.finance-kpis{margin-top:0}
+@media(max-width:850px){.finance-returnbar{padding:14px 20px}.finance-sidebar{height:auto}}
