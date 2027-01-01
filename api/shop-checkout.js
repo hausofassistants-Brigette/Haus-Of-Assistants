@@ -98,7 +98,7 @@ module.exports=async(req,res)=>{
         if(pi.status==='requires_capture')await stripe('payment_intents/'+pi.id+'/cancel',{},'hoa-cancel-'+pi.id);
         return webhook?res.status(200).json({received:true,rejected:'non-AU'}):res.status(400).json({error:'Australian billing address required. Test authorisation was not captured.'});
       }
-      const skus=(s.metadata.skus||'').split(',');if(!skus.length||skus.some(x=>!Object.hasOwn(products,x)||products[x].price<=0)||new Set(skus).size!==skus.length||skus.reduce((a,x)=>a+products[x].price,0)!==s.amount_total)return res.status(400).json({error:'Invalid order contents.'});
+      const skus=(s.metadata.skus||'').split(',');if(!skus.length||skus.some(x=>!Object.hasOwn(products,x)||products[x].price<=0)||new Set(skus).size!==skus.length||skus.reduce((a,x)=>a+(s.metadata.price_version==='styled-v2'?products[x].price:(products[x].previousPrice??products[x].price)),0)!==s.amount_total)return res.status(400).json({error:'Invalid order contents.'});
       const delivery=deliverySkus(skus);if(delivery.some(k=>!Object.hasOwn(manifest,k))||new Set(delivery).size!==delivery.length||delivery.join(',')!==s.metadata.delivery_skus)return res.status(400).json({error:'Invalid delivery contents.'});
       if(!dbReady())return res.status(503).json({error:'Private delivery is not yet configured. Test payment was not captured.'});
       if(body.downloadSku){
@@ -117,10 +117,10 @@ module.exports=async(req,res)=>{
       if(webhook)return (emailStatus==='failed'||emailStatus==='unavailable')?res.status(502).json({error:'Owner test email not accepted; retry later'}):res.status(200).json({received:true,confirmed:true});
       return res.status(200).json({confirmed:true,delivery:delivery.map(k=>({sku:k,title:products[k].title,edition:products[k].edition})),recovery,emailStatus});
     }
-    if(body.australia!==true||body.accepted!==true||!Array.isArray(body.skus)||!body.skus.length||body.skus.length>catalog.length||new Set(body.skus).size!==body.skus.length||body.skus.some(s=>typeof s!=='string'||(!Object.hasOwn(products,s)||products[s].price<=0)))return res.status(400).json({error:'Invalid bag or purchase confirmation.'});
+    if(body.australia!==true||body.accepted!==true||!Array.isArray(body.skus)||!body.skus.length||body.skus.length>catalog.length||new Set(body.skus).size!==body.skus.length||body.skus.some(s=>typeof s!=='string'||(!Object.hasOwn(products,s)||products[s].hidden||products[s].price<=0)))return res.status(400).json({error:'Invalid bag or purchase confirmation.'});
     const delivery=deliverySkus(body.skus);
     if(new Set(delivery).size!==delivery.length)return res.status(400).json({error:'Your bag contains overlapping digital products. Remove duplicate PDFs before checkout.'});
-    const nonce=crypto.randomBytes(32).toString('hex'),params={mode:'payment','allowed_payment_method_types[0]':'card',billing_address_collection:'required',success_url:returnOrigin+'/shop.html?session_id={CHECKOUT_SESSION_ID}',cancel_url:returnOrigin+'/shop.html?cancelled=1','payment_intent_data[capture_method]':'manual','metadata[purpose]':'hoa_shop_beta','metadata[nonce]':signature(nonce),'metadata[skus]':body.skus.join(','),'metadata[delivery_skus]':delivery.join(','),'payment_intent_data[metadata][purpose]':'hoa_shop_beta'};
+    const nonce=crypto.randomBytes(32).toString('hex'),params={mode:'payment','allowed_payment_method_types[0]':'card',billing_address_collection:'required',success_url:returnOrigin+'/shop.html?session_id={CHECKOUT_SESSION_ID}',cancel_url:returnOrigin+'/shop.html?cancelled=1','payment_intent_data[capture_method]':'manual','metadata[purpose]':'hoa_shop_beta','metadata[price_version]':'styled-v2','metadata[nonce]':signature(nonce),'metadata[skus]':body.skus.join(','),'metadata[delivery_skus]':delivery.join(','),'payment_intent_data[metadata][purpose]':'hoa_shop_beta'};
     body.skus.forEach((sku,i)=>{const p=products[sku],k='line_items['+i+']';params[k+'[price_data][currency]']='aud';params[k+'[price_data][unit_amount]']=String(p.price);params[k+'[price_data][product_data][name]']=p.title+' — '+p.edition;params[k+'[quantity]']='1'});
     const s=await stripe('checkout/sessions',params);
     if(s.livemode!==false||!s.url?.startsWith('https://checkout.stripe.com/'))throw Error('Unexpected Stripe session.');
