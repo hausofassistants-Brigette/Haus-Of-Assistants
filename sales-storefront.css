@@ -44,3 +44,20 @@
 .shop-feature-art.featured-bundle .feature-pdf{left:76%;top:52%;height:72%;z-index:2}
 .shop-feature-art.featured-bundle .feature-pdf-back{left:59%;top:42%;height:72%;transform:translate(-50%,-50%) rotate(-7deg);z-index:1}
 @media(max-width:800px){.shop-feature-art.featured-mockup .feature-dashboard{max-height:72%}.shop-feature-art.featured-mockup .feature-pdf{height:71%}}
+
+/* Subtle hover lift on the homepage shop previews, without shifting layout. */
+.shop-feature-card{border-radius:10px;transition:transform .24s ease}
+.shop-feature-card .shop-feature-art{transition:transform .24s ease,box-shadow .24s ease}
+.shop-feature-card .featured-mockup img{transition:scale .24s ease}
+@media(hover:hover) and (pointer:fine){
+ .shop-feature-card:hover{transform:translateY(-6px)}
+ .shop-feature-card:hover .shop-feature-art{transform:scale(1.025);box-shadow:0 12px 24px #432b212b}
+ .shop-feature-card:hover .featured-mockup img{scale:1.045}
+}
+.shop-feature-card:focus-visible{outline:2px solid #674936;outline-offset:6px;transform:translateY(-4px)}
+.shop-feature-card:focus-visible .shop-feature-art{box-shadow:0 10px 24px #432b212b}
+@media(prefers-reduced-motion:reduce){
+ .shop-feature-card,.shop-feature-card .shop-feature-art,.shop-feature-card .featured-mockup img{transition:none!important;scale:1}
+ .shop-feature-card:hover,.shop-feature-card:focus-visible,.shop-feature-card:hover .shop-feature-art{transform:none}
+ .shop-feature-card:hover .featured-mockup img{scale:1}
+}
