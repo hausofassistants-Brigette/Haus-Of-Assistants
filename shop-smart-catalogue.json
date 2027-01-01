@@ -6,10 +6,11 @@
     "category": "Household",
     "edition": "Excel",
     "previewOnly": true,
-    "intro": "Track income, bills, expenses and your monthly budget in one dashboard.",
+    "intro": "Track income, bills, expenses and monthly budget figures in an editable Excel workbook. Automatic summaries and charts give you a clearer picture as you update your numbers.",
     "images": [
       "smart/HOA-Household-Budget-Planner.png"
-    ]
+    ],
+    "cardDescription": "See your household spending at a glance."
   },
   {
     "sku": "X02",
@@ -18,10 +19,11 @@
     "category": "Household",
     "edition": "Excel",
     "previewOnly": true,
-    "intro": "Monitor savings goals, debt balances and progress as you go.",
+    "intro": "Record savings targets, balances and debt progress in an editable Excel workbook with automatic summaries, giving you a clearer view of where you stand.",
     "images": [
       "smart/HOA-Savings-and-Debt-Tracker.png"
-    ]
+    ],
+    "cardDescription": "Stay on top of savings and debt goals."
   },
   {
     "sku": "X03",
@@ -30,10 +32,11 @@
     "category": "Business",
     "edition": "Excel",
     "previewOnly": true,
-    "intro": "Log transactions and see monthly income, expenses and category totals.",
+    "intro": "Log income and expense transactions in editable Excel, then review automatic monthly and category summaries and charts to keep business records organised.",
     "images": [
       "smart/HOA-Business-Income-Expense-Tracker.png"
-    ]
+    ],
+    "cardDescription": "Make business income and expenses easier to track."
   },
   {
     "sku": "X04",
@@ -42,10 +45,11 @@
     "category": "Business",
     "edition": "Excel",
     "previewOnly": true,
-    "intro": "Plan cash received, payments and opening and closing balances for the year.",
+    "intro": "Record cash received and payments in an editable Excel dashboard, with automated monthly opening and closing balances to help keep your records organised.",
     "images": [
       "smart/HOA-Monthly-Cash-Flow-Dashboard.png"
-    ]
+    ],
+    "cardDescription": "See the movement of money across the year."
   },
   {
     "sku": "X05",
@@ -54,10 +58,11 @@
     "category": "Personal planning",
     "edition": "Excel",
     "previewOnly": true,
-    "intro": "Compare budgeted and actual costs, deposits and outstanding payments.",
+    "intro": "Compare budgeted and actual expenses, record deposits and outstanding payments, and follow spending categories in an editable Excel dashboard with automatic charts.",
     "images": [
       "smart/HOA-Wedding-Budget-Planner.png"
-    ]
+    ],
+    "cardDescription": "Keep wedding costs and payments organised."
   },
   {
     "sku": "X06",
@@ -66,10 +71,11 @@
     "category": "Personal planning",
     "edition": "Excel",
     "previewOnly": true,
-    "intro": "Track daily habits and see your monthly completion progress.",
+    "intro": "Use an editable Excel workbook to record daily habits and see automatically calculated monthly completion progress. Keep your routines and goals together in one place.",
     "images": [
       "smart/HOA-Goal-and-Habit-Tracker.png"
-    ]
+    ],
+    "cardDescription": "Make progress visible, one habit at a time."
   },
   {
     "sku": "X07",
@@ -78,10 +84,11 @@
     "category": "Food & meal planning",
     "edition": "Excel",
     "previewOnly": true,
-    "intro": "Plan your week, calculate meal and shop costs, and track your grocery budget with an automatic shopping list.",
+    "intro": "Build your weekly meal plan, enter ingredient prices, calculate meal and grocery costs, and use the automatic shopping list to organise your shop in one editable Excel workbook.",
     "images": [
       "smart/HOA-Weekly-Meal-Planner.png"
-    ]
+    ],
+    "cardDescription": "Plan meals around your grocery budget."
   },
   {
     "sku": "X08",
@@ -95,12 +102,13 @@
       "X02",
       "S02"
     ],
-    "intro": "Budget, track debt and savings, and keep a printable money planner.",
+    "intro": "Combine the household budget and savings and debt Excel workbooks with the styled household budgeting PDF. Use automatic calculations alongside a fillable or printable planner.",
     "images": [
       "smart/HOA-Household-Budget-Planner.png",
       "smart/HOA-Savings-and-Debt-Tracker.png",
       "S02-page-01-preview.jpg"
-    ]
+    ],
+    "cardDescription": "Budget, save and organise your money records."
   },
   {
     "sku": "X09",
@@ -114,12 +122,13 @@
       "S07",
       "C31"
     ],
-    "intro": "Plan affordable meals, create a shopping list and choose from 55 dinner recipes.",
+    "intro": "Combine the cost-focused Excel meal planner and automatic shopping list with a styled weekly meal planner PDF and the complete 55-recipe cookbook.",
     "images": [
       "smart/HOA-Weekly-Meal-Planner.png",
       "S07-page-01-preview.jpg",
       "C31-page-01-preview.jpg"
-    ]
+    ],
+    "cardDescription": "Plan your weekly meals and grocery spending."
   },
   {
     "sku": "X10",
@@ -133,12 +142,13 @@
       "X04",
       "S16"
     ],
-    "intro": "Keep cash flow, transactions and everyday business administration organised.",
+    "intro": "Pair the editable income and expense tracker and cash flow dashboard with the styled general business admin toolkit PDF for transactions, cash movement and everyday organisation.",
     "images": [
       "smart/HOA-Business-Income-Expense-Tracker.png",
       "smart/HOA-Monthly-Cash-Flow-Dashboard.png",
       "S16-page-01-preview.jpg"
-    ]
+    ],
+    "cardDescription": "Organise business finances and everyday admin."
   },
   {
     "sku": "X11",
@@ -152,12 +162,13 @@
       "X04",
       "S25"
     ],
-    "intro": "Combine your finance dashboards with the existing four-PDF VA Complete Bundle.",
+    "intro": "Combine two editable finance workbooks with four styled VA PDFs covering outreach, service setup, client onboarding and everyday administration.",
     "images": [
       "smart/HOA-Business-Income-Expense-Tracker.png",
       "smart/HOA-Monthly-Cash-Flow-Dashboard.png",
       "S05-page-01-preview.jpg"
-    ]
+    ],
+    "cardDescription": "Finance dashboards and VA admin in one bundle."
   },
   {
     "sku": "X12",
@@ -173,13 +184,14 @@
       "X06",
       "S23"
     ],
-    "intro": "Budget, plan meals, build habits and organise your household with four matching PDFs.",
+    "intro": "Bring together four editable workbooks for budgeting, savings, meal costs and habits with four styled household PDFs for moving, budgeting, rental inspections and meal planning.",
     "images": [
       "smart/HOA-Household-Budget-Planner.png",
       "smart/HOA-Savings-and-Debt-Tracker.png",
       "smart/HOA-Weekly-Meal-Planner.png",
       "smart/HOA-Goal-and-Habit-Tracker.png",
       "S01-page-01-preview.jpg"
-    ]
+    ],
+    "cardDescription": "Eight practical tools for home and everyday life."
   }
 ]

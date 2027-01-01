@@ -97,3 +97,24 @@ dialog{border-radius:12px;background:#fffdfa}
 .smart-gallery .gallery-thumb img{object-fit:contain}
 .smart-preview-state{color:#624a39;background:#f0e5d9;padding:10px 14px;border-radius:5px;font-size:13px;font-weight:600}
 @media(max-width:740px){.edition-tabs{column-gap:15px}.edition-tabs button{font-size:12px}}
+
+/* Show cover and an actual inside sample in the single-PDF mockup. */
+.two-page-card .card-media .card-sheet{left:37%;top:49%;height:77%;max-height:77%;max-width:54%;transform:translate(-50%,-50%) rotate(-5deg);z-index:3}
+.two-page-card .card-media .inside-sheet{position:absolute;left:68%;top:50%;height:74%;max-width:53%;width:auto;object-fit:contain;transform:translate(-50%,-50%) rotate(7deg);border:1px solid #fff;background:#fff;box-shadow:0 5px 15px #4a33284d;z-index:2;transition:transform .25s}
+.two-page-card .card-media:hover .card-sheet{transform:translate(-50%,-50%) rotate(-3deg) scale(1.025)}
+.two-page-card .card-media:hover .inside-sheet{transform:translate(-50%,-50%) rotate(5deg) scale(1.025)}
+.bundle-card .card-media .card-sheet{left:49%;height:75%;max-height:75%;z-index:4}
+.bundle-card .card-media .bundle-sheet-0{left:26%;top:51%;height:68%;transform:translate(-50%,-50%) rotate(-12deg)}
+.bundle-card .card-media .bundle-sheet-1{left:73%;top:50%;height:68%;transform:translate(-50%,-50%) rotate(11deg)}
+.bundle-card .card-media .bundle-sheet-2{left:57%;top:43%;height:69%;transform:translate(-50%,-50%) rotate(3deg);z-index:2}
+.bundle-card.stack-2 .card-media .card-sheet{left:37%;transform:translate(-50%,-50%) rotate(-5deg)}
+.bundle-card.stack-2 .card-media .bundle-sheet-0{left:68%;transform:translate(-50%,-50%) rotate(7deg)}
+.bundle-card .card-media .card-badge,.bundle-card .card-media .format-tag{z-index:6}
+.smart-bundle-card .card-media .smart-dashboard{left:41%;top:55%;width:72%;z-index:3}
+.smart-bundle-card .card-media .smart-dashboard-back{position:absolute;left:37%;top:38%;width:70%;max-height:68%;object-fit:contain;transform:translate(-50%,-50%) rotate(-8deg);border:1px solid #fff;background:#fff;box-shadow:0 5px 15px #4a33284d;z-index:1}
+.smart-bundle-card .card-media .smart-pdf-0{right:6%;top:52%;z-index:2}
+.smart-bundle-card .card-media .smart-pdf-1{right:15%;top:43%;transform:translateY(-50%) rotate(-2deg);z-index:1}
+.card-description{font-size:12px;color:#624a39;line-height:1.45;margin:0 0 6px;max-width:250px}
+.card-foot{margin-top:auto}
+.purchase button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:740px){.card-description{font-size:11px}.two-page-card .card-media .inside-sheet{height:70%}.two-page-card .card-media .card-sheet{height:73%}.bundle-card .card-media .card-sheet{height:71%}.bundle-card .card-media .bundle-sheet-back{height:64%}}
