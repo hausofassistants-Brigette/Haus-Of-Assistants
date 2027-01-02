@@ -81,3 +81,24 @@ body{font-size:13px}
 .finance-sidebar nav button.active{background:#392319!important;color:#fff8ee!important}
 .finance-kpis{margin-top:0}
 @media(max-width:850px){.finance-returnbar{padding:14px 20px}.finance-sidebar{height:auto}}
+
+/* Visual finance overview with real period totals. */
+.finance-tab[data-panel="dashboard"]>.finance-kpis .finance-kpi:nth-child(1){background:#e8e2d9}
+.finance-tab[data-panel="dashboard"]>.finance-kpis .finance-kpi:nth-child(2){background:#e0ebe1}
+.finance-tab[data-panel="dashboard"]>.finance-kpis .finance-kpi:nth-child(3){background:#f3ded5}
+.finance-tab[data-panel="dashboard"]>.finance-kpis .finance-kpi:nth-child(4){background:#f2e5cc}
+#f-chart.finance-chart{display:block;min-height:0;border:0;padding-top:6px}
+#f-reporting-summary .finance-metric-grid>div:nth-child(1){background:#e5eee6}
+#f-reporting-summary .finance-metric-grid>div:nth-child(2){background:#f0ded6}
+#f-reporting-summary .finance-metric-grid>div:nth-child(3){background:#f3e5cf}
+#f-reporting-summary .finance-metric-grid>div:nth-child(4){background:#e8e1ee}
+.finance-visual-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:18px}
+.hoa-chart-panel{border:1px solid #e7dcd0;background:#fffdf9b8;border-radius:13px;padding:14px;min-width:0}
+.hoa-chart-panel h3{font-size:17px;margin:0 0 12px}
+#f-client-visual{margin:12px 0}
+.finance-profit-detail>summary,.finance-checklist-fold>summary{cursor:pointer;font-size:16px;font-weight:600;color:#392319}
+.finance-profit-detail input{width:100%;padding:10px 12px;border:1px solid #cdb9a6;background:#fffdf9}
+.finance-checklist-fold{margin:18px 0}
+#f-receipts-vs-expenses .hoa-column-slot{max-width:110px}
+@media(max-width:960px){.finance-visual-pair{grid-template-columns:1fr}}
+@media(max-width:560px){#f-chart .hoa-bar-plot{overflow-x:auto;grid-template-columns:max-content minmax(330px,1fr)}}

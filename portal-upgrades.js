@@ -319,7 +319,7 @@ ${value}</textarea></span></label>`;
    const undatedPayments=paidInvoices.filter(invoice=>!invoice.paid_at);
    const sumPayments=rows=>rows.reduce((sum,invoice)=>sum+Number(invoice.amount),0);
    const received=start=>sumPayments(paidInvoices.filter(invoice=>invoice.paid_at&&inRange(brisbaneDate(new Date(invoice.paid_at)),start,today)));
-   const hours=clients.map(client=>{
+   const hours=clients.filter(client=>client.status==="Active").map(client=>{
      const logs=timeLogs.filter(log=>log.client_id===client.client_id&&inRange(log.work_date,ctx.weekStart(),today));
      const total=logs.reduce((sum,row)=>sum+Number(row.minutes),0)/60;
      const allocated=Number(client.hours_per_week);
@@ -327,7 +327,7 @@ ${value}</textarea></span></label>`;
      const advisory=percent>=100?"100% limit reached":percent>=90?"90% alert":percent>=80?"80% alert":"";
      const unbilled=logs.filter(row=>row.billing==="Unbilled").reduce((sum,row)=>sum+Number(row.minutes),0)/60;
      const additional=logs.filter(row=>row.billing==="Additional").reduce((sum,row)=>sum+Number(row.minutes),0)/60;
-     return `<div class="upgrade-row"><strong>${esc(label(client.client_id))}</strong><progress value="${Math.min(100,percent)}" max="100"></progress><small class="muted">${total.toFixed(2)}h used · ${Math.max(0,allocated-total).toFixed(2)}h remaining · ${Math.max(additional,total-allocated,0).toFixed(2)}h additional · ${unbilled.toFixed(2)}h unbilled${advisory?" · "+advisory:""}</small></div>`;
+     return `<div class="upgrade-row"><strong>${esc(label(client.client_id))}</strong><div class="hoa-allocation-heading"><span>${Math.round(percent)}% of weekly allocation</span><span>${esc(advisory||"")}</span></div><progress class="${percent>=100?"hoa-limit":percent>=80?"hoa-near-limit":"hoa-on-track"}" aria-label="${esc(label(client.client_id))} weekly allocation used" value="${Math.min(100,Math.max(0,percent))}" max="100"></progress><small class="muted">${total.toFixed(2)}h used · ${Math.max(0,allocated-total).toFixed(2)}h remaining · ${Math.max(additional,total-allocated,0).toFixed(2)}h additional · ${unbilled.toFixed(2)}h unbilled${advisory?" · "+advisory:""}</small></div>`;
    }).join("");
    const list=(head,rows)=>`<div class="panel"><h3>${head}</h3><div data-dashboard-list="${head}">${rows.join("")||'<p class="muted">Nothing scheduled.</p>'}</div></div>`;
    const line=text=>{
