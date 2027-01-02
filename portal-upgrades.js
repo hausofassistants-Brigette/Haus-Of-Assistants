@@ -32,7 +32,7 @@ export function setupUpgrades(ctx) {
    try{await action(event.target,new FormData(event.target));}finally{if(button)button.disabled=false;}
  });};
 
- let leadClient="",leadStatus="pending",leadSearch="",period="week",leadView="list",cachedLeads=[],cachedEvents=[];
+ let leadClient="",leadStatus="",leadSearch="",period="week",leadView="clients",cachedLeads=[],cachedEvents=[];
  const outreachCountFields=[
    ["new_leads","New leads"],["replies","Replies"],["active_conversations","Active conversations"],
    ["follow_ups","Follow-ups"],["calls_offered","Calls offered"],["calls_booked","Calls booked"],["conversions","Conversions"]
@@ -91,12 +91,31 @@ export function setupUpgrades(ctx) {
  async function loadLeads(){
    [cachedLeads,cachedEvents]=await Promise.all([get(table("leads").select("*").order("created_at",{ascending:false})),get(table("lead_events").select("*"))]);
  }
+ function isPending(lead){return !lead.follow_up_completed_at&&!["Closed","Converted"].includes(lead.status)&&(lead.status==="Follow-up"||Boolean(lead.follow_up));}
+ function renderGrouped(filtered) {
+ const clients=data().clients.filter(c=>c.status!=="Archived"&&(!leadClient||c.client_id===leadClient));
+ const groups=clients.map(c=>({id:c.client_id,name:c.company_name||c.full_name,person:c.company_name?c.full_name:"",rows:filtered.filter(r=>r.client_id===c.client_id)}));
+ for(const id of new Set(filtered.map(r=>r.client_id)))if(!groups.some(g=>g.id===id))groups.push({id,name:label(id),person:"",rows:filtered.filter(r=>r.client_id===id),archived:true});
+ const rowMarkup=(r,g)=>`<article class="followup-row ${r.follow_up_completed_at?"followup-done":""}"><div class="followup-person"><strong>${esc(r.name)}</strong>${r.instagram?`<small>${esc(r.instagram)}</small>`:""}<span class="followup-stage">${esc(r.status)}</span></div><div class="followup-details">${r.follow_up?`<span class="followup-date ${!r.follow_up_completed_at&&r.follow_up<brisbaneDate()?"overdue":""}">${r.follow_up_completed_at?"Completed · ":"Due · "}${esc(r.follow_up)}</span>`:r.follow_up_completed_at?`<span class="followup-date">Completed</span>`:`<span class="muted small">No date set</span>`}${r.discovery_call?`<small>Call · ${esc(formatCall(r.discovery_call))}</small>`:""}${r.notes?`<p class="followup-note">${esc(r.notes)}</p>`:""}</div><div class="followup-actions">${g.archived?"":`${(isPending(r)||r.follow_up_completed_at&&!["Closed","Converted"].includes(r.status))?`<button class="mini followup-check" data-followup-toggle="${esc(r.id)}" aria-label="${r.follow_up_completed_at?"Reopen":"Mark done"} ${esc(r.name)}">${r.follow_up_completed_at?"↶ Reopen":"✓ Done"}</button>`:""}<button class="mini" data-lead-edit="${esc(r.id)}">Edit</button><button class="mini followup-delete" data-followup-delete="${esc(r.id)}" aria-label="Delete ${esc(r.name)}">Delete</button>`}</div></article>`;
+ const pending=filtered.filter(r=>isPending(r)).length, due=filtered.filter(r=>isPending(r)&&r.follow_up&&r.follow_up<=brisbaneDate()).length;
+ $("outreach-list").innerHTML=`<div class="followup-summary"><div><strong>${groups.length}</strong><span>Clients</span></div><div><strong>${pending}</strong><span>Open follow-ups</span></div><div><strong>${due}</strong><span>Due or overdue</span></div></div><div class="followup-grid">${groups.map(g=>{const open=g.rows.filter(r=>isPending(r)),other=g.rows.filter(r=>!isPending(r));return `<section class="followup-client"><header><div class="followup-avatar">${esc(g.name.slice(0,2).toUpperCase())}</div><div class="followup-client-name"><h3>${esc(g.name)}</h3>${g.person?`<small>${esc(g.person)}</small>`:""}<small>${open.length} open${g.archived?" · Inactive":""}</small></div>${g.archived?"":`<button class="mini followup-add" data-followup-add="${esc(g.id)}">+ Add</button>`}</header><div class="followup-client-body">${open.map(r=>rowMarkup(r,g)).join("")||'<p class="followup-empty">No open follow-ups.</p>'}${other.length?`<details class="followup-archive"><summary>Other / completed (${other.length})</summary>${other.map(r=>rowMarkup(r,g)).join("")}</details>`:""}</div></section>`}).join("")||'<p class="muted">No matching clients.</p>'}</div>`;
+ const root=$("outreach-list");
+ root.querySelectorAll("[data-followup-add]").forEach(b=>b.onclick=()=>editLead({status:"Follow-up",client_id:b.dataset.followupAdd}));
+ root.querySelectorAll("[data-followup-toggle]").forEach(b=>b.onclick=guard(async()=>{const row=cachedLeads.find(r=>r.id===b.dataset.followupToggle);if(!row||!admin())return;b.disabled=true;try{await get(table("leads").update({follow_up_completed_at:row.follow_up_completed_at?null:new Date().toISOString()}).eq("id",row.id).select("id").single());await activity((row.follow_up_completed_at?"Reopened follow-up ":"Completed follow-up ")+row.name);await outreach();await overview();flash("Follow-up updated.",true);}finally{b.disabled=false;}}));
+ root.querySelectorAll("[data-followup-delete]").forEach(b=>b.onclick=guard(async()=>{const row=cachedLeads.find(r=>r.id===b.dataset.followupDelete);if(!row||!admin()||!confirm("Delete this lead and its status history?"))return;b.disabled=true;try{await get(table("leads").delete().eq("id",row.id).select("id").single());await activity("Deleted lead "+row.name);await outreach();await overview();flash("Lead deleted.",true);}finally{b.disabled=false;}}));
+}
+ async function clientOutreach(){
+ const rows=await get(supabase.rpc("hoa_client_followups"));
+ if(data().currentSection!=="outreach"||data().role!=="client")return;
+ $("outreach-client-view").innerHTML=`<div class="followup-readonly"><span>Read only · Your business</span><p>Follow-ups and discovery calls managed by Haus of Assistants.</p></div><div class="followup-client-body">${rows.map(r=>`<article class="followup-row ${r.follow_up_completed_at?"followup-done":""}"><div class="followup-person"><strong>${esc(r.name)}</strong><span class="followup-stage">${esc(r.status)}</span></div><div class="followup-details">${r.follow_up?`<span class="followup-date">${r.follow_up_completed_at?"Completed · ":"Follow-up · "}${esc(r.follow_up)}</span>`:r.follow_up_completed_at?'<span class="followup-date">Completed</span>':""}${r.discovery_call?`<small>Discovery call · ${esc(formatCall(r.discovery_call))}</small>`:""}</div></article>`).join("")||'<p class="followup-empty">No follow-ups scheduled yet.</p>'}</div>`;
+}
  function renderLeadRows(){
    const canEdit=admin();
-   const pending=lead=>!["Closed","Converted"].includes(lead.status)&&(lead.status==="Follow-up"||Boolean(lead.follow_up));
+   const pending=isPending;
    const filtered=cachedLeads.filter(l=>(!leadClient||l.client_id===leadClient)&&(!leadStatus||(leadStatus==="pending"?pending(l):l.status===leadStatus))
      && [l.name,l.instagram,l.notes].some(v=>String(v||"").toLowerCase().includes(leadSearch))).sort((a,b)=>(a.follow_up||"9999").localeCompare(b.follow_up||"9999"));
-   $("outreach-list").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Lead</th><th>Client</th><th>Status</th><th>Follow-up</th><th>Discovery call (Brisbane)</th>${canEdit?"<th></th>":""}</tr></thead><tbody>${filtered.map(row=>`<tr><td><strong>${esc(row.name)}</strong><div>${esc(row.instagram)}</div></td><td>${esc(label(row.client_id))}</td><td>${esc(row.status)}</td><td>${esc(row.follow_up||"—")}${row.notes?`<div class="muted small shared-note">${esc(row.notes)}</div>`:""}</td><td>${esc(formatCall(row.discovery_call))}</td>${canEdit?`<td><button class="mini" data-lead-edit="${row.id}">Edit</button></td>`:""}</tr>`).join("")||`<tr><td colspan="${canEdit?6:5}">No matching follow-ups.</td></tr>`}</tbody></table></div>`;
+   if(leadView==="clients"&&canEdit){renderGrouped(filtered);}
+   else $("outreach-list").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Lead</th><th>Client</th><th>Status</th><th>Follow-up</th><th>Discovery call (Brisbane)</th>${canEdit?"<th></th>":""}</tr></thead><tbody>${filtered.map(row=>`<tr><td><strong>${esc(row.name)}</strong><div>${esc(row.instagram)}</div></td><td>${esc(label(row.client_id))}</td><td>${esc(row.status)}</td><td>${esc(row.follow_up||"—")}${row.follow_up_completed_at?" · Done":""}${row.notes?`<div class="muted small shared-note">${esc(row.notes)}</div>`:""}</td><td>${esc(formatCall(row.discovery_call))}</td>${canEdit?`<td><button class="mini" data-lead-edit="${row.id}">Edit</button></td>`:""}</tr>`).join("")||`<tr><td colspan="${canEdit?6:5}">No matching follow-ups.</td></tr>`}</tbody></table></div>`;
    if(leadView==="board"&&filtered.length){
      const groups=leadStatuses.filter(status=>filtered.some(row=>row.status===status));
      $("outreach-list").innerHTML=`<div class="outreach-board" aria-label="Leads by stage">${groups.map(status=>{
@@ -112,7 +131,10 @@ export function setupUpgrades(ctx) {
    $("outreach-list").querySelectorAll("[data-lead-edit]").forEach(btn=>btn.onclick=()=>editLead(cachedLeads.find(row=>row.id===btn.dataset.leadEdit)));
  }
  async function outreach(){
+   if(data().role==="client"){ $("outreach-team-view").hidden=true;$("outreach-client-view").hidden=false;await clientOutreach();return; }
    if(!admin()&&data().role!=="staff")return;
+   $("outreach-team-view").hidden=false;$("outreach-client-view").hidden=true;
+   if(!admin()&&leadView==="clients")leadView="list";
    await loadLeads();
    $("outreach-client").innerHTML='<option value="">All clients</option>'+clientOptions(leadClient);
    $("outreach-client").onchange=event=>{leadClient=event.target.value;renderLeadRows();guard(renderOutreachCounts)();};
@@ -138,6 +160,7 @@ export function setupUpgrades(ctx) {
    bindForm("lead-form",async (_form,values)=>{
      const row=Object.fromEntries(values);
      row.follow_up ||= null;
+     if(lead.id&&(row.follow_up!==(lead.follow_up||null)||row.status!==lead.status))row.follow_up_completed_at=null;
      row.discovery_call=row.discovery_call?new Date(row.discovery_call+"+10:00").toISOString():null;
      await get(lead.id?table("leads").update(row).eq("id",lead.id):table("leads").insert(row));
      await activity((lead.id?"Updated lead ":"Added lead ")+row.name);
@@ -319,7 +342,7 @@ ${value}</textarea></span></label>`;
    const undatedPayments=paidInvoices.filter(invoice=>!invoice.paid_at);
    const sumPayments=rows=>rows.reduce((sum,invoice)=>sum+Number(invoice.amount),0);
    const received=start=>sumPayments(paidInvoices.filter(invoice=>invoice.paid_at&&inRange(brisbaneDate(new Date(invoice.paid_at)),start,today)));
-   const hours=clients.map(client=>{
+   const hours=clients.filter(client=>client.status==="Active").map(client=>{
      const logs=timeLogs.filter(log=>log.client_id===client.client_id&&inRange(log.work_date,ctx.weekStart(),today));
      const total=logs.reduce((sum,row)=>sum+Number(row.minutes),0)/60;
      const allocated=Number(client.hours_per_week);
@@ -327,7 +350,7 @@ ${value}</textarea></span></label>`;
      const advisory=percent>=100?"100% limit reached":percent>=90?"90% alert":percent>=80?"80% alert":"";
      const unbilled=logs.filter(row=>row.billing==="Unbilled").reduce((sum,row)=>sum+Number(row.minutes),0)/60;
      const additional=logs.filter(row=>row.billing==="Additional").reduce((sum,row)=>sum+Number(row.minutes),0)/60;
-     return `<div class="upgrade-row"><strong>${esc(label(client.client_id))}</strong><progress value="${Math.min(100,percent)}" max="100"></progress><small class="muted">${total.toFixed(2)}h used · ${Math.max(0,allocated-total).toFixed(2)}h remaining · ${Math.max(additional,total-allocated,0).toFixed(2)}h additional · ${unbilled.toFixed(2)}h unbilled${advisory?" · "+advisory:""}</small></div>`;
+     return `<div class="upgrade-row"><strong>${esc(label(client.client_id))}</strong><div class="hoa-allocation-heading"><span>${Math.round(percent)}% of weekly allocation</span><span>${esc(advisory||"")}</span></div><progress class="${percent>=100?"hoa-limit":percent>=80?"hoa-near-limit":"hoa-on-track"}" aria-label="${esc(label(client.client_id))} weekly allocation used" value="${Math.min(100,Math.max(0,percent))}" max="100"></progress><small class="muted">${total.toFixed(2)}h used · ${Math.max(0,allocated-total).toFixed(2)}h remaining · ${Math.max(additional,total-allocated,0).toFixed(2)}h additional · ${unbilled.toFixed(2)}h unbilled${advisory?" · "+advisory:""}</small></div>`;
    }).join("");
    const list=(head,rows)=>`<div class="panel"><h3>${head}</h3><div data-dashboard-list="${head}">${rows.join("")||'<p class="muted">Nothing scheduled.</p>'}</div></div>`;
    const line=text=>{
@@ -347,9 +370,9 @@ ${value}</textarea></span></label>`;
      <div class="panel"><h3 id="daily-tasks-heading">Daily to-do list</h3>
        <div data-dashboard-list="Daily to-do list">${dailyTasks.join("")||'<p class="muted">Nothing scheduled.</p>'}</div>
      </div>
-     ${list("Follow-up reminders",agenda.filter(row=>row.follow_up).sort((a,b)=>a.follow_up.localeCompare(b.follow_up)).map(row=>line(row.name+" · "+row.follow_up)))}
+     ${list("Follow-up reminders",agenda.filter(row=>row.follow_up&&!row.follow_up_completed_at).sort((a,b)=>a.follow_up.localeCompare(b.follow_up)).map(row=>line(row.name+" · "+row.follow_up)))}
      ${list("Upcoming discovery calls",agenda.filter(row=>row.discovery_call&&new Date(row.discovery_call)>=new Date()).sort((a,b)=>a.discovery_call.localeCompare(b.discovery_call)).map(row=>line(row.name+" · "+formatCall(row.discovery_call))))}
-     ${list("Activity history",history.map(row=>line(row.action+" · "+formatCall(row.created_at))))}</div>`;
+     <details class="panel"><summary>Activity history</summary><div data-dashboard-list="Activity history">${history.map(row=>line(row.action+" · "+formatCall(row.created_at))).join("")||'<p class="muted">No activity recorded.</p>'}</div></details></div>`;
    $("overview-upgrades").querySelectorAll("[data-dashboard-list]").forEach(list=>fitDashboardList(list,list.dataset.dashboardList));
    $("overview-upgrades").querySelectorAll("[data-quick]").forEach(button=>button.onclick=()=>({
      task:()=>ctx.quick("task"),time:()=>ctx.quick("time"),lead:()=>editLead(),invoices:()=>ctx.go("invoices"),finance:()=>{location.href="finance-hub.html";}

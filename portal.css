@@ -636,7 +636,7 @@ body[data-portal-role="staff"] #section-time .time-summary{grid-template-columns
 .knowledge-progress::-moz-progress-bar{background:#566f5f;border-radius:9px}
 
 #section-outreach [data-stage]{--stage-bg:#eee6da;--stage-edge:#ded2c1;--stage-ink:#594735}
-#section-outreach :is([data-stage="1"],[data-stage="5"],[data-stage="6"]){--stage-bg:#e2ece2;--stage-edge:#cfdece;--stage-ink:#3d5946}
+#section-outreach :is([data-stage="1"],[data-stage="5"],[data-stage="6"]){--stage-bg:#e8dacf;--stage-edge:#d9c1ad;--stage-ink:#5c3e2b}
 #section-outreach :is([data-stage="3"],[data-stage="4"]){--stage-bg:#f4e8d6;--stage-edge:#e7d5b8;--stage-ink:#664e2d}
 #section-outreach [data-stage="7"]{--stage-bg:#ede9e3;--stage-edge:#ddd6cc;--stage-ink:#5a5249}
 #section-outreach .outreach-metrics-grid > [data-stage]{background:var(--stage-bg);border-color:var(--stage-edge);color:var(--stage-ink)}
@@ -929,3 +929,213 @@ body,#app-view,.main{background:#f7f3ed!important;color:#332117}
 #section-planner dialog .plan-bar{flex-wrap:wrap}#section-planner dialog .primary{width:auto}
 @media(max-width:940px){.plan-grid{grid-template-columns:minmax(0,1fr)}.plan-grid .panel{padding:14px}.plan-days{gap:1px}}
 @media(max-width:460px){.plan-fields{grid-template-columns:1fr}.plan-tabs button{padding:7px;font-size:12px}}
+
+/* Admin-only compact dashboard: keep the familiar navigation and client layout. */
+body[data-portal-role="admin"] .dashboard-grid{grid-template-columns:minmax(0,1fr)!important}
+body[data-portal-role="admin"] .founder-card,body[data-portal-role="admin"] .hero-art{display:none!important}
+body[data-portal-role="admin"] .hero-panel{grid-template-columns:minmax(0,1fr)!important;min-height:0!important;padding:22px!important}
+body[data-portal-role="admin"] .hero-copy{max-width:none!important}
+body[data-portal-role="admin"] .dashboard-panels{gap:14px}
+body[data-portal-role="admin"] #overview-upgrades .workspace-quick{margin-top:12px}
+body[data-portal-role="admin"] #overview-upgrades details.panel>summary{cursor:pointer;font-weight:600;color:#4c3426}
+.summary-preview{border:1px solid #e6d9cd;border-radius:12px;padding:16px;margin:12px 0;background:#fcfaf7}
+.summary-preview ul{margin:8px 0 18px;padding-left:22px;overflow-wrap:anywhere}
+#hoa-mfa-panel{margin-top:18px;max-width:600px}
+#hoa-mfa-panel img{display:block;margin:14px auto;max-width:100%}
+#hoa-mfa-login[hidden],#hoa-mfa-panel[hidden],#hoa-mfa-panel [hidden]{display:none!important}
+@media(max-width:600px){body[data-portal-role="admin"] .hero-panel{padding:16px!important}}
+
+/* Admin beta: responsive natural-height overview and direct workspace navigation. */
+body[data-portal-role="admin"] #section-overview .hero-panel{height:auto!important;min-height:0!important;max-height:none!important;padding:0!important;overflow:visible!important}
+body[data-portal-role="admin"] #section-overview .hero-copy{width:100%;max-width:none!important;padding:clamp(18px,2.7vw,34px)!important;min-width:0;align-items:stretch!important;gap:0}
+body[data-portal-role="admin"] #section-overview #welcome-title{font-size:clamp(28px,3.1vw,46px)!important}
+body[data-portal-role="admin"] #section-overview .hero-copy p{margin:0 auto 18px}
+body[data-portal-role="admin"] #section-overview .stats{width:100%;max-width:900px;margin:0 auto!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr))!important;gap:9px!important}
+body[data-portal-role="admin"] #section-overview .stat{min-height:66px;height:auto!important;grid-column:auto!important}
+body[data-portal-role="admin"] #section-overview .stat span{font-size:11px!important}
+body[data-portal-role="admin"] #nav button.admin-only{display:flex}
+body[data-portal-role="admin"] #app-view:not(.sidebar-collapsed) .brand img{height:78px!important;width:126px!important}
+body[data-portal-role="admin"] #app-view .sidebar .userbox{padding-block:8px}
+body[data-portal-role="admin"] #app-view #nav .nav-divider{margin-block:5px}
+body[data-portal-role="admin"] #app-view #nav button{min-height:34px!important;padding-block:5px!important}
+#section-account .account-layout{align-items:start}
+#section-account .account-security{display:grid;align-content:start;gap:18px;min-width:0}
+#section-account .form-panel{align-content:start;min-width:0}
+#section-account .form-panel input:not([type=file]){min-height:42px; height:auto}
+#section-account #hoa-mfa-panel{margin:0;max-width:none}
+@media(max-width:600px){body[data-portal-role="admin"] #section-overview .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}body[data-portal-role="admin"] #section-overview .stat:last-child:nth-child(odd){grid-column:1/-1!important}}
+
+/* HOA data visuals — muted, distinguishable colours; data labels always visible. */
+.hoa-donut-chart{display:grid;grid-template-columns:minmax(115px,150px) minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,25px);margin:14px 0 20px}
+.hoa-donut{width:100%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;min-width:0}
+.hoa-donut-center{width:73%;aspect-ratio:1;border-radius:50%;background:#fffdf9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding:6px}
+.hoa-donut-center small{font-size:10px;color:#74655a}
+.hoa-donut-center strong{font:600 clamp(12px,1.35vw,19px)/1.1 Georgia,serif;color:#392319;overflow-wrap:anywhere;max-width:100%}
+.hoa-chart-legend{display:grid;gap:11px;min-width:0}
+.hoa-legend-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12px}
+.hoa-legend-row span:nth-child(2){overflow-wrap:anywhere}.hoa-legend-row strong{color:#392319;text-align:right;font-size:12px}
+.hoa-chart-key,.hoa-series-legend i{width:10px;height:10px;display:inline-block;border-radius:3px;flex:none}
+.hoa-column-chart{min-width:0;width:100%;padding:8px 0}
+.hoa-series-legend{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 12px;color:#625448;font-size:11px}
+.hoa-series-legend span{display:inline-flex;align-items:center;gap:6px}
+.hoa-bar-plot{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:9px}
+.hoa-axis{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;font-size:10px;color:#70645b;height:150px;line-height:1;white-space:nowrap}
+.hoa-column-grid{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:5px;min-width:0}
+.hoa-column-group{display:grid;grid-template-rows:150px auto;gap:6px;text-align:center;min-width:0}
+.hoa-column-bars{height:150px;display:flex;gap:3px;justify-content:center;align-items:flex-end;background:repeating-linear-gradient(to top,#e6ddd3 0 1px,transparent 1px 25%);border-bottom:1px solid #dbcec0;padding:0 3px}
+.hoa-column-slot{height:100%;display:flex;align-items:flex-end;flex:1;max-width:48px;min-width:0}
+.hoa-column-bar{width:100%;border-radius:5px 5px 0 0;transition:height .2s ease}
+.hoa-column-group small{font-size:10px;line-height:1.2;color:#70645b;overflow-wrap:anywhere}
+.hoa-chart-empty{display:block;margin-top:10px;text-align:center}
+.hoa-horizontal-chart{display:grid;gap:13px;margin:12px 0}
+.hoa-horizontal-row>div:first-child{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:13px}
+.hoa-horizontal-row strong{color:#392319;white-space:nowrap}
+.hoa-track{height:12px;background:#ebe2d7;border-radius:50px;margin-top:6px;overflow:hidden}
+.hoa-track span{display:block;height:100%;border-radius:inherit}
+body[data-portal-role="admin"] #section-overview .dashboard-panels>.time-dashboard{order:-2}
+body[data-portal-role="admin"] #section-overview .dashboard-panels>.invoice-dashboard{order:-1}
+body[data-portal-role="admin"] #section-overview .hero-panel .stat:nth-child(1){background:#e8d7c5!important}
+body[data-portal-role="admin"] #section-overview .hero-panel .stat:nth-child(2){background:#f1e3d2!important}
+body[data-portal-role="admin"] #section-overview .hero-panel .stat:nth-child(3){background:#e5d7cb!important}
+body[data-portal-role="admin"] #section-overview .hero-panel .stat:nth-child(4){background:#dfc7b6!important}
+body[data-portal-role="admin"] #section-overview .hero-panel .stat:nth-child(5){background:#ede4da!important}
+body[data-portal-role="admin"] #section-overview .time-ring{background:conic-gradient(#795840 calc(var(--p)*1%),#e4dbce 0)}
+.hoa-dashboard-week{margin-top:16px;border-top:1px solid #e7ddd2}
+.hoa-dashboard-invoice{border-bottom:1px solid #e7ddd2;padding-bottom:4px}
+.hoa-dashboard-week[hidden],.hoa-dashboard-invoice[hidden]{display:none!important}
+#overview-upgrades .workspace-metrics>div:nth-child(1){background:#e9dbcd}
+#overview-upgrades .workspace-metrics>div:nth-child(2){background:#f2e7db}
+.hoa-allocation-heading{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#695c50;font-weight:600}
+#overview-upgrades .upgrade-row progress{height:12px;border-radius:20px}
+#overview-upgrades .upgrade-row progress.hoa-on-track::-webkit-progress-value{background:#795840}
+#overview-upgrades .upgrade-row progress.hoa-near-limit::-webkit-progress-value{background:#c4a064}
+#overview-upgrades .upgrade-row progress.hoa-limit::-webkit-progress-value{background:#c7846d}
+#overview-upgrades .upgrade-row progress.hoa-near-limit{accent-color:#c4a064}
+#overview-upgrades .upgrade-row progress.hoa-limit{accent-color:#c7846d}
+@media(max-width:520px){.hoa-donut-chart{grid-template-columns:minmax(90px,110px) minmax(0,1fr);gap:10px}.hoa-legend-row{font-size:11px;gap:5px}.hoa-column-grid{gap:2px}.hoa-column-bars{padding:0 1px;gap:1px}.hoa-column-group small{font-size:9px}.hoa-axis{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.hoa-column-bar{transition:none}}
+
+/* Grouped follow-ups — warm HOA palette. */
+#section-outreach #outreach-list{padding:0;background:transparent;border:0;box-shadow:none}
+#outreach-team-view[hidden],#outreach-client-view[hidden]{display:none!important}
+.followup-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.followup-summary>div{background:#f4eadf;border:1px solid #e2cfbc;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:3px;color:#4a3023}
+.followup-summary>div:nth-child(2){background:#e9d7c5}.followup-summary>div:nth-child(3){background:#e0c5b0}
+.followup-summary strong{font:600 28px Georgia,serif}.followup-summary span{font-size:12px}
+.followup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
+.followup-client{min-width:0;background:#fffdf9;border:1px solid #dfd2c4;border-radius:17px;overflow:hidden;box-shadow:0 6px 18px #3524190a}
+.followup-client>header{display:flex;gap:12px;align-items:center;padding:16px;background:#eee0d1;border-bottom:1px solid #dfcbb8}
+.followup-avatar{display:grid;place-items:center;background:#563727;color:#fff7eb;border-radius:50%;width:42px;height:42px;flex:none;font:600 15px Georgia,serif}
+.followup-client-name{min-width:0;flex:1;display:grid;gap:3px}.followup-client-name h3{margin:0;font-size:19px;overflow-wrap:anywhere;color:#392319}
+.followup-client-name small{color:#735b4b;font-size:11px}.followup-add{background:#563727!important;color:#fff7eb!important;border-color:#563727!important;white-space:nowrap}
+.followup-client-body{padding:0 14px 12px}.followup-row{padding:14px 0;display:grid;gap:7px;border-bottom:1px solid #e9dfd4;min-width:0;overflow-wrap:anywhere}
+.followup-row:last-child{border-bottom:none}.followup-person{display:flex;flex-wrap:wrap;align-items:center;gap:7px;color:#392319}
+.followup-person strong{font-size:15px}.followup-person small{color:#756558}.followup-stage{font-size:11px;border-radius:20px;padding:4px 9px;background:#eee4d9;color:#594333}
+.followup-details{display:flex;flex-direction:column;align-items:flex-start;gap:5px;color:#645345}.followup-date{font-size:12px;font-weight:600;background:#f0e5da;padding:4px 8px;border-radius:6px;color:#644432}
+.followup-date.overdue{background:#f1dcd2;color:#8b3f2c}.followup-note{font-size:13px;white-space:pre-wrap;margin:2px 0;color:#5e4b3f}
+.followup-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:1px}.followup-actions .mini{font-size:12px;padding:7px 10px;min-height:32px}
+.followup-check{background:#e6d4c2!important;border-color:#cbb29a!important;color:#4c3223!important}.followup-delete{color:#884b3a!important}
+.followup-done{background:#f6f1eb}.followup-archive{border-top:1px solid #e2d5c7;margin-top:6px}.followup-archive summary{padding:12px 0;color:#765947;font-size:12px;cursor:pointer}.followup-empty{padding:14px 0;color:#78675b;font-size:13px}
+.followup-readonly{background:#eee1d4;border-radius:12px;padding:14px;color:#533a2a;margin-bottom:12px}.followup-readonly span{font-weight:700}.followup-readonly p{margin:5px 0 0;font-size:13px}
+@media(max-width:560px){.followup-summary{gap:6px}.followup-summary>div{padding:11px 9px}.followup-summary strong{font-size:24px}.followup-summary span{font-size:11px}}
+
+/* HOA warm liquid-glass finish. Keep the actual portal content, layout and actions unchanged. */
+:root {
+  --hoa-glass: linear-gradient(145deg,rgba(255,252,247,.86),rgba(242,230,215,.70));
+  --hoa-glass-warm: linear-gradient(145deg,rgba(248,238,226,.88),rgba(225,203,180,.73));
+  --hoa-glass-edge: rgba(255,255,255,.82);
+  --hoa-glass-shadow: 0 9px 26px rgba(70,43,24,.085),inset 0 1px 0 rgba(255,255,255,.90);
+  --hoa-glass-ink: #392319;
+}
+#app-view .panel,#app-view .client-section,.login-card,.topbar,.modal .modal-card {
+  background:var(--hoa-glass)!important;
+  border:1px solid var(--hoa-glass-edge)!important;
+  box-shadow:var(--hoa-glass-shadow)!important;
+  border-radius:20px!important;
+  -webkit-backdrop-filter:blur(17px) saturate(115%);
+  backdrop-filter:blur(17px) saturate(115%);
+}
+#app-view .sidebar {
+  background:linear-gradient(165deg,rgba(248,239,229,.97),rgba(227,208,187,.96))!important;
+  border-right:1px solid rgba(255,255,255,.8);
+  box-shadow:5px 0 22px rgba(64,41,24,.07),inset -1px 0 rgba(255,255,255,.6);
+}
+#app-view .brand{background:rgba(255,252,247,.86);border-bottom:1px solid rgba(255,255,255,.75)}
+#app-view .brand-tile{background:transparent!important}
+#app-view #nav button.active,.login-card .primary,#app-view .founder-card {
+  background:linear-gradient(145deg,#63432f,#3b2419)!important;color:#fff8ee!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.20),0 3px 9px rgba(61,37,24,.12)
+}
+#app-view #nav button:not(.active):hover {background:rgba(255,252,247,.62);color:#392319}
+#app-view .hero-panel{
+  background:var(--hoa-glass-warm)!important;border:1px solid var(--hoa-glass-edge)!important;
+  border-radius:23px!important;box-shadow:var(--hoa-glass-shadow)!important;
+  -webkit-backdrop-filter:blur(17px) saturate(115%);backdrop-filter:blur(17px) saturate(115%)
+}
+#app-view .hero-panel .stat, #app-view .time-box,#app-view .workspace-metrics>div,
+#app-view .file-card,#files-content .compact-file-row,#app-view .vault-card,
+#app-view .chat-panel,#app-view .client-list,#app-view .archive-panel,
+#app-view .knowledge-client-card,#app-view .outreach-lane,#app-view .outreach-lead,
+#app-view .support-card,#app-view .report-list{
+  background:linear-gradient(145deg,rgba(255,252,247,.85),rgba(242,231,218,.75));
+  border-color:rgba(255,255,255,.9);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.88),0 3px 13px rgba(65,40,22,.04);
+}
+#app-view .hero-panel .stat{border:1px solid rgba(255,255,255,.82)!important;box-shadow:inset 0 1px rgba(255,255,255,.86),0 3px 10px #4c2f1810}
+#app-view .hero-art:after{background:linear-gradient(90deg,rgba(234,217,197,.94),transparent 52%)}
+#app-view .client-heading,#app-view .knowledge-client-card[open]>summary {background:rgba(231,213,194,.66);border-color:rgba(158,126,101,.20)}
+#app-view .topbar{background:linear-gradient(120deg,rgba(255,252,247,.94),rgba(241,229,215,.88))!important;top:0}
+#app-view .primary,.modal .primary,.login-card .primary {
+  background:linear-gradient(145deg,#684631,#3c2519)!important;color:#fff9f1!important;
+  border:1px solid #60412f!important;box-shadow:inset 0 1px rgba(255,255,255,.23),0 3px 9px #39231916;
+}
+#app-view .primary:not(:disabled):hover,.modal .primary:not(:disabled):hover,.login-card .primary:not(:disabled):hover {background:linear-gradient(145deg,#79533d,#4a2d1e)!important}
+#app-view :is(.mini,.dashboard-button,.pill),.modal .mini {
+  background:linear-gradient(145deg,rgba(255,253,249,.96),rgba(238,224,209,.80));
+  border:1px solid rgba(164,131,104,.31);box-shadow:inset 0 1px rgba(255,255,255,.95);color:var(--hoa-glass-ink);
+}
+#app-view :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea),
+.modal :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea),
+.login-card :is(input,select){
+  background:rgba(255,253,249,.93);border-color:rgba(154,124,100,.33);
+  box-shadow:inset 0 1px 2px rgba(63,39,23,.04);color:#392319;
+}
+#app-view :is(input,select,textarea,button,a):focus-visible,.modal :is(input,select,textarea,button,a):focus-visible,.login-card :is(input,button,a):focus-visible {outline:2px solid #986c4a;outline-offset:2px}
+#app-view .table-wrap,#app-view #outreach-list>.table-wrap {background:rgba(255,252,248,.68);border-radius:12px}
+#app-view .table th {background:rgba(234,219,203,.76);color:#5b4231}
+#app-view .outreach-follow-ups>summary,#app-view #outreach-count-form legend{color:#5d402e}
+/* This wrapper must remain invisible: only the individual client/summary cards have surfaces. */
+#app-view #section-outreach #outreach-list.panel {
+  padding:0!important;background:transparent!important;border:0!important;
+  border-radius:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#app-view #section-outreach #outreach-list.panel .followup-summary>div,
+#app-view #section-outreach .followup-client{
+  border:1px solid var(--hoa-glass-edge);box-shadow:var(--hoa-glass-shadow);
+  -webkit-backdrop-filter:blur(15px) saturate(110%);backdrop-filter:blur(15px) saturate(110%);
+}
+#app-view #section-outreach .followup-summary>div:nth-child(1){background:linear-gradient(145deg,#f8efe4e6,#ead8c4c4)}
+#app-view #section-outreach .followup-summary>div:nth-child(2){background:linear-gradient(145deg,#f4e6d7e6,#ddc1a7c9)}
+#app-view #section-outreach .followup-summary>div:nth-child(3){background:linear-gradient(145deg,#e8d1bce6,#cda88ac9)}
+#app-view #section-outreach .followup-client{background:var(--hoa-glass);border-radius:20px}
+#app-view #section-outreach .followup-client>header{background:rgba(230,211,191,.65);border-bottom:1px solid rgba(154,124,100,.20)}
+#app-view #section-outreach .followup-done{background:rgba(233,219,205,.44)}
+#app-view #section-outreach .followup-delete,#app-view .mini.danger{color:#8b4030!important}
+#app-view .hoa-donut-center{background:#f9f2e9}
+@media(prefers-reduced-transparency:reduce){
+  #app-view :is(.panel,.client-section,.hero-panel,.followup-client,.followup-summary>div,.sidebar,.topbar),.login-card,.modal .modal-card{
+    background:#f8f1e7!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  #app-view #section-outreach #outreach-list.panel{background:transparent!important;box-shadow:none!important;border:0!important}
+}
+@media(max-width:760px) and (prefers-reduced-transparency:no-preference){
+  #app-view :is(.panel,.client-section,.hero-panel,.followup-client,.followup-summary>div),.login-card,.modal .modal-card{
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  }
+}
+
+@media(prefers-reduced-transparency:reduce){
+ #app-view #section-outreach .followup-summary>div:nth-child(n),#app-view #section-outreach .followup-client{background:#f2e4d4!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ #app-view #section-outreach #outreach-list.panel{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
