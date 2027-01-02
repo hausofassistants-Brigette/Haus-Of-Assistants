@@ -1,4 +1,4 @@
-// Beta portal authenticator app setup. No secrets are stored locally or logged.
+// Administrator authenticator app setup. No secrets are stored locally or logged.
 async function assurance(sb){const {data,error}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(error)throw error;return data}
 export async function requireAdminMfa(sb,profile,onVerified){
  if(profile.role!=="admin")return true;
@@ -18,9 +18,9 @@ export async function setupMfaPanel(sb){
  const status=panel.querySelector("[data-mfa-status]"),setup=panel.querySelector("[data-mfa-setup]"),enrollment=panel.querySelector("[data-mfa-enrollment]"),form=enrollment.querySelector("form"),qr=enrollment.querySelector("img"),code=form.querySelector("input"),msg=form.querySelector("[role=status]");let pending=null;
  const {data,error}=await sb.auth.mfa.listFactors();if(error){status.textContent="Unable to check 2FA. Try again later.";return}
  const factors=(data?.totp||[]).filter(f=>f.status==="verified");
- status.textContent=factors.length?"Enabled · authenticator required on future sign-ins":"Not enabled · optional in beta";
+ status.textContent=factors.length?"Enabled · authenticator required on future sign-ins":"Not enabled · set up an authenticator to protect your admin account";
  setup.textContent=factors.length?"Add backup authenticator":"Set up authenticator app";
- setup.onclick=async()=>{setup.disabled=true;try{const r=await sb.auth.mfa.enroll({factorType:"totp",friendlyName:"HOA beta authenticator "+Date.now()});if(r.error)throw r.error;
+ setup.onclick=async()=>{setup.disabled=true;try{const r=await sb.auth.mfa.enroll({factorType:"totp",friendlyName:"HOA administrator authenticator "+Date.now()});if(r.error)throw r.error;
  pending=r.data.id;const uri=r.data.totp?.qr_code;if(typeof uri!=="string"||!uri.startsWith("data:image/"))throw Error("Authenticator QR unavailable");qr.src=uri;enrollment.hidden=false;msg.textContent="";code.value="";code.focus()}catch(e){status.textContent=e.message||"Unable to start setup";setup.disabled=false}};
  form.onsubmit=async e=>{e.preventDefault();if(!pending)return;const b=form.querySelector("[type=submit]");b.disabled=true;msg.textContent="Verifying…";try{const r=await sb.auth.mfa.challengeAndVerify({factorId:pending,code:code.value.trim()});if(r.error)throw r.error;pending=null;qr.removeAttribute("src");code.value="";location.reload()}catch(e){msg.textContent=e.message||"Verification failed";b.disabled=false}};
  form.querySelector("[data-cancel]").onclick=async()=>{if(pending){const r=await sb.auth.mfa.unenroll({factorId:pending});if(r.error){msg.textContent=r.error.message;return}}pending=null;qr.removeAttribute("src");code.value="";enrollment.hidden=true;setup.disabled=false};
