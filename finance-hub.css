@@ -84,14 +84,14 @@ body{font-size:13px}
 
 /* Visual finance overview with real period totals. */
 .finance-tab[data-panel="dashboard"]>.finance-kpis .finance-kpi:nth-child(1){background:#e8e2d9}
-.finance-tab[data-panel="dashboard"]>.finance-kpis .finance-kpi:nth-child(2){background:#e0ebe1}
-.finance-tab[data-panel="dashboard"]>.finance-kpis .finance-kpi:nth-child(3){background:#f3ded5}
-.finance-tab[data-panel="dashboard"]>.finance-kpis .finance-kpi:nth-child(4){background:#f2e5cc}
+.finance-tab[data-panel="dashboard"]>.finance-kpis .finance-kpi:nth-child(2){background:#e5d4c3}
+.finance-tab[data-panel="dashboard"]>.finance-kpis .finance-kpi:nth-child(3){background:#e1c8b6}
+.finance-tab[data-panel="dashboard"]>.finance-kpis .finance-kpi:nth-child(4){background:#f1e4d4}
 #f-chart.finance-chart{display:block;min-height:0;border:0;padding-top:6px}
-#f-reporting-summary .finance-metric-grid>div:nth-child(1){background:#e5eee6}
-#f-reporting-summary .finance-metric-grid>div:nth-child(2){background:#f0ded6}
-#f-reporting-summary .finance-metric-grid>div:nth-child(3){background:#f3e5cf}
-#f-reporting-summary .finance-metric-grid>div:nth-child(4){background:#e8e1ee}
+#f-reporting-summary .finance-metric-grid>div:nth-child(1){background:#e5d4c3}
+#f-reporting-summary .finance-metric-grid>div:nth-child(2){background:#ead9cc}
+#f-reporting-summary .finance-metric-grid>div:nth-child(3){background:#f2e4d7}
+#f-reporting-summary .finance-metric-grid>div:nth-child(4){background:#e2d1c2}
 .finance-visual-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:18px}
 .hoa-chart-panel{border:1px solid #e7dcd0;background:#fffdf9b8;border-radius:13px;padding:14px;min-width:0}
 .hoa-chart-panel h3{font-size:17px;margin:0 0 12px}

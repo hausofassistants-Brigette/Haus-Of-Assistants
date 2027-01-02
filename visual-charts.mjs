@@ -1,5 +1,5 @@
 // Dependency-free, accessible charts. Values are real records passed by authenticated screens.
-const colors=["#668374","#c7846d","#c4a064","#8b799b","#8a624b","#819aa5"];
+const colors=["#77513c","#c0987d","#b49c83","#8d796a","#4d3023","#d8bfa4"];
 const esc=s=>String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
 const n=x=>Number.isFinite(Number(x))?Math.max(0,Number(x)):0;
 export const money=v=>new Intl.NumberFormat("en-AU",{style:"currency",currency:"AUD",maximumFractionDigits:2}).format(v);
